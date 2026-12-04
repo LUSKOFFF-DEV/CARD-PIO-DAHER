@@ -1,4 +1,4 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=1';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=2';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
 import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-1';
 import {analyze, days, diets, generateSalads, readCycle} from './saladas-analise.mjs?v=1';

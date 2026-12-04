@@ -47,7 +47,7 @@ export async function decodeToken(token) {
     await reader.cancel().catch(() => {});
   }
   const document = JSON.parse(text);
-  if (document?.version !== 1 || !document.cycles || /[<>]/.test(text)) throw Error('Ciclo inválido');
+  if (document?.version !== 1 || !document.cycles || /[<>]/.test(JSON.stringify(document.cycles))) throw Error('Ciclo inválido');
   return Object.fromEntries(Object.keys(sections)
     .filter(key => Array.isArray(document.cycles[key])).map(key => [key, document.cycles[key]]));
 }
