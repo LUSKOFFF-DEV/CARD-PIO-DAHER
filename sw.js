@@ -1,4 +1,4 @@
-const CACHE = 'gerador-cardapio-4156ff6bd079';
+const CACHE = 'gerador-cardapio-eca012c76ac1';
 const FILES = ["analysis.mjs", "app-daher.mjs", "armazenamento.mjs", "catalog.mjs", "compartilhar.mjs", "frutas-analise.mjs", "frutas-catalogo.mjs", "frutas.css", "frutas.html", "frutas.mjs", "generator.mjs", "index.html", "lanches-analise.mjs", "lanches-catalogo.mjs", "lanches.css", "lanches.html", "lanches.mjs", "molhos.mjs", "ods-daher.mjs", "offline.mjs", "preparacoes.mjs", "saladas-analise.mjs", "saladas-catalogo.mjs", "saladas.css", "saladas.html", "saladas.mjs", "styles-daher.css", "trava-edicao.css", "trava-edicao.mjs"];
 
 const BASE = new URL('./', self.registration.scope);

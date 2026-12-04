@@ -134,7 +134,7 @@ export function installSharing(section, getCycle) {
     try {
       if (!cycles[section]) throw Error('Ciclo indisponível');
       const url = new URL(location.href);
-      url.search = '?consulta=1';
+      url.search = '?consulta=1&compartilhado=1';
       url.hash = new URLSearchParams({ciclo: await makeToken(cycles)}).toString();
       field.value = url.href;
       feedback.textContent = 'Se o cardápio mudar, gere um novo link.';

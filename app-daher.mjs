@@ -1,6 +1,6 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=2';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=3';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-1';
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-3';
 import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=molhos-1';
 import {menuToOds} from './ods-daher.mjs?v=molhos-1';
 import {normalizeMeal} from './preparacoes.mjs?v=molhos-1';
