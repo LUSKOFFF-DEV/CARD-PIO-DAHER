@@ -1,0 +1,35 @@
+const CACHE = 'gerador-cardapio-8d8d6399d2f1';
+const FILES = ["analysis.mjs", "app-daher.mjs", "armazenamento.mjs", "catalog.mjs", "frutas-analise.mjs", "frutas-catalogo.mjs", "frutas.css", "frutas.html", "frutas.mjs", "generator.mjs", "index.html", "lanches-analise.mjs", "lanches-catalogo.mjs", "lanches.css", "lanches.html", "lanches.mjs", "molhos.mjs", "ods-daher.mjs", "offline.mjs", "preparacoes.mjs", "saladas-analise.mjs", "saladas-catalogo.mjs", "saladas.css", "saladas.html", "saladas.mjs", "styles-daher.css", "trava-edicao.css", "trava-edicao.mjs"];
+
+const BASE = new URL('./', self.registration.scope);
+const assets = new Set(FILES.map(path => new URL(path, BASE).href));
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE)
+    .then(cache => cache.addAll([...assets].map(url => new Request(url, {cache: 'reload'}))))
+    .then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(key => key.startsWith('gerador-cardapio-') && key !== CACHE)
+      .map(key => caches.delete(key))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== BASE.origin || !url.pathname.startsWith(BASE.pathname)) return;
+  const clean = url.pathname === BASE.pathname ? new URL('index.html', BASE).href : new URL(url.pathname, BASE).href;
+  if (!assets.has(clean)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(clean, response.clone());
+      return response;
+    } catch {
+      return await cache.match(clean) ?? Response.error();
+    }
+  })());
+});

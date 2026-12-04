@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Planeje quatro semanas de almoço e jantar com as preparações das suas planilhas do SND.">
+  <link rel="stylesheet" href="styles-daher.css?v=navegacao-1">
+  <link rel="stylesheet" href="saladas.css?v=1">
+  <link rel="stylesheet" href="trava-edicao.css?v=1">
+  <title>Gerador de Cardápio • SND</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"><i class="icon book"></i></span><span>Serviço de Nutrição e Dietética</span></div>
+      <button type="button" class="quiet guide-button" id="open-guide"><i class="icon help" aria-hidden="true"></i> Critérios do gerador</button>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="intro" aria-labelledby="title">
+      <div class="intro-copy">
+        <p class="kicker">Planejamento de produção</p>
+        <h1 id="title">Gerador de Cardápio</h1>
+        <p>Organize quatro semanas de almoço e jantar com as preparações do SND.</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="generate" data-cardapio-edit><i class="icon refresh" aria-hidden="true"></i> Gerar novo ciclo</button>
+        <button type="button" class="secondary" id="export"><i class="icon download" aria-hidden="true"></i> Baixar planilha ODS</button>
+      </div>
+    </section>
+    <nav class="mode-switch menu-navigation" aria-label="Visualização do cardápio">
+      <button type="button" data-mode="menu" aria-controls="planner" aria-pressed="true">Cardápio</button>
+      <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
+      <a class="secondary" href="frutas.html" style="text-decoration: none"><i class="icon book" aria-hidden="true"></i> Frutas</a>
+      <a class="secondary" href="saladas.html" style="text-decoration: none">Saladas</a>
+      <a class="secondary" href="lanches.html" style="text-decoration: none">Lanche da tarde</a>
+    </nav>
+    <section class="planner" id="planner" aria-label="Cardápio por semana">
+      <div class="planner-top">
+        <nav class="week-tabs" aria-label="Selecionar semana" id="weeks"></nav>
+        <div class="planner-tools">
+          <button type="button" class="quiet" id="undo" data-cardapio-edit hidden><i class="icon undo" aria-hidden="true"></i> Desfazer</button>
+          <button type="button" class="quiet" id="print"><i class="icon print" aria-hidden="true"></i> Imprimir</button>
+        </div>
+      </div>
+      <div class="week-meta">
+        <div>
+          <h2 id="week-heading"></h2>
+          <p id="week-info"></p>
+        </div>
+        <div class="meal-filter" aria-label="Filtrar refeições" id="filters"></div>
+      </div>
+      <div id="menu"></div>
+      <div class="cycle-summary" id="cycle-summary"></div>
+    </section>
+    <section class="planner analysis-panel" id="analysis" aria-labelledby="analysis-title" hidden>
+      <div class="analysis-header">
+        <div>
+          <h2 id="analysis-title">Análise do cardápio</h2>
+          <p id="analysis-scope" aria-live="polite"></p>
+        </div>
+        <div class="analysis-controls">
+          <label>Período
+            <select id="analysis-period">
+              <option value="all">Ciclo completo</option>
+              <option value="0">Semana 1</option>
+              <option value="1">Semana 2</option>
+              <option value="2">Semana 3</option>
+              <option value="3">Semana 4</option>
+            </select>
+          </label>
+          <label>Refeição
+            <select id="analysis-meal">
+              <option value="all">Almoço e jantar</option>
+              <option value="almoco">Almoço</option>
+              <option value="jantar">Jantar</option>
+            </select>
+          </label>
+          <button class="quiet" type="button" id="print-analysis"><i class="icon print" aria-hidden="true"></i> Imprimir análise</button>
+        </div>
+      </div>
+      <div id="analysis-data"></div>
+      <div class="analysis-footer">
+        <details class="catalog-details"><summary>Como os indicadores são calculados</summary>
+          <ul>
+            <li><strong>Variedade</strong> é o número de preparações distintas dividido pelo total de ofertas. Cada nova oferta acima da primeira conta como uma repetição.</li>
+            <li><strong>Incidência</strong> é o número de ofertas do grupo dividido pelo total de pratos principais ou de guarnições, conforme o gráfico. A leitura dos ingredientes usa os nomes das preparações. Uma guarnição pode contar em vários grupos.</li>
+            <li><strong>Alternância</strong> separa três comparações: almoço com jantar no mesmo dia, o mesmo turno em dias seguidos e a próxima refeição exibida. Cada comparação mostra quantas vezes o item mudou e onde voltou a aparecer.</li>
+            <li><strong>Pontos de revisão</strong> usam alertas operacionais do gerador. A concentração de proteína é sinalizada quando uma família ocupa mais da metade de um turno com pelo menos quatro refeições. Guarnições são sinalizadas se a mesma base aparecer em pelo menos três ofertas e um terço do recorte do turno. A predominância de molhos ou cremes é sinalizada a partir de 60% em turnos com pelo menos cinco ofertas.</li>
+            <li><strong>Combinação do jantar</strong> sinaliza guarnição e sopa com bases amiláceas nominalmente identificadas quando o arroz também está presente. Verifique quantidades e fichas técnicas antes de decidir se precisa ajustar a refeição.</li>
+            <li>O painel inclui prato principal, guarnição e sopa. Arroz, feijão, substituições e quantidades em gramas ficam fora desses indicadores.</li>
+          </ul>
+        </details>
+        <div id="analysis-catalog"></div>
+      </div>
+    </section>
+    <p class="app-note" id="export-note">Cada semana imprime três páginas: almoço, jantar e molhos. A planilha tem uma aba por semana.</p>
+    <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+  </main>
+  <div id="print-menu" aria-hidden="true"></div>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-head">
+      <h2 id="guide-title">Critérios do gerador</h2>
+      <button type="button" class="icon-button close" aria-label="Fechar"><i class="icon cross" aria-hidden="true"></i></button>
+    </div>
+    <ul class="guide-list">
+      <li><strong>Rodízio de proteínas</strong> serve proteínas diferentes no almoço e jantar do mesmo dia, alterna os tipos de carne entre almoços seguidos e entre jantares seguidos, e mantém peixe no almoço de quarta. Um corte pode voltar em outros dias do ciclo com uma preparação diferente. Cada novo ciclo inclui filé de peito, filé de peito em cubos e filé de peito em iscas.</li>
+      <li><strong>Variedade em 28 dias</strong> com 56 pratos principais, 56 guarnições e 28 sopas diferentes. Nomes equivalentes entram na contagem como uma única preparação.</li>
+      <li><strong>Combinação da refeição</strong> privilegia pares que já aparecem juntos nas planilhas. O gerador evita repetir ingredientes identificados entre o prato, a guarnição e a sopa, e evita guarnições com a mesma base em refeições consecutivas.</li>
+      <li><strong>Referências do SND</strong> vêm de 23 planilhas, somente das abas de almoço e jantar. Os campos de retirada, substituição e acompanhamento continuam ligados ao prato original. As porções aparecem quando constam no arquivo de origem.</li>
+    </ul>
+  </dialog>
+  <dialog id="day-dialog" aria-labelledby="day-heading">
+    <div class="dialog-head">
+      <div><p class="kicker" id="day-week"></p><h2 id="day-heading"></h2></div>
+      <button type="button" class="icon-button close" aria-label="Fechar"><i class="icon cross" aria-hidden="true"></i></button>
+    </div>
+    <div id="day-actions" aria-label="Trocar refeição"></div>
+    <p id="day-feedback" role="status"></p>
+    <div id="day-content"></div>
+  </dialog>
+  <script type="module" src="app-daher.mjs?v=trava-1"></script>
+  <script type="module" src="offline.mjs"></script>
+</body>
+</html>
+

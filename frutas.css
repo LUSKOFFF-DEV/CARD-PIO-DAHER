@@ -1,0 +1,143 @@
+a.secondary { text-decoration: none; }
+.fruit-nav { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.fruit-nav [aria-current="page"] { background: var(--brand-soft); border-color: var(--brand); }
+.fruit-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fruit-controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.fruit-controls label { display: grid; gap: 4px; font-size: .8rem; font-weight: 650; color: var(--muted); }
+.fruit-controls select {
+  min-height: 38px; max-width: 245px; border: 1px solid var(--control-border); border-radius: 8px;
+  background: var(--white); color: var(--ink); font: inherit; padding: 5px 9px;
+}
+.fruit-meal + .fruit-meal { margin-top: 20px; }
+.fruit-section-title {
+  border-block: 2px solid var(--brand); background: var(--brand-soft); color: var(--brand-dark);
+  text-align: center; font-size: clamp(1.15rem, 3vw, 1.48rem); font-weight: 820;
+  letter-spacing: .045em; text-transform: uppercase; padding: 8px 10px;
+}
+.fruit-scroll { overflow-x: auto; }
+.fruit-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.fruit-table { width: 100%; min-width: 910px; border-collapse: collapse; table-layout: fixed; font-size: .88rem; }
+.fruit-table th, .fruit-table td {
+  border: 1px solid var(--line); padding: 8px 9px; text-align: left; vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.fruit-table th:first-child { border-left: 0; }
+.fruit-table th:last-child, .fruit-table td:last-child { border-right: 0; }
+.fruit-table thead th { background: #e8e8ec; border-bottom: 2px solid #8e8e96; color: var(--ink); font-weight: 800; text-align: center; }
+.fruit-table .fruit-diet-col { width: 16%; }
+.fruit-table tbody th { background: var(--surface-subtle); color: var(--ink); font-weight: 690; }
+.fruit-table tbody tr:nth-child(even) td { background: var(--surface-subtle); }
+.fruit-table td span { display: block; }
+.fruit-table td span + span { margin-top: .25em; }
+.fruit-table .fruit-missing { color: var(--brand-dark); font-size: .82em; font-weight: 650; }
+.fruit-notes { padding: 9px 16px; font-size: .84rem; color: var(--muted); background: var(--surface-subtle); }
+.fruit-notes p + p { margin-top: 3px; }
+.fruit-analysis-main { padding: 0 24px 24px; }
+.fruit-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+.fruit-metric, .fruit-report {
+  border: 1px solid var(--line); border-radius: 11px; padding: 13px 15px;
+}
+.fruit-metric { background: var(--surface-subtle); }
+.fruit-metric strong { display: block; color: var(--brand-dark); font-size: 1.55rem; line-height: 1.2; }
+.fruit-metric small, .fruit-report p { color: var(--muted); }
+.fruit-analysis-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; align-items: start; }
+.fruit-report h3 { font-size: 1.05rem; }
+.fruit-report p { margin-block: 5px 10px; font-size: .88rem; }
+.fruit-report ul { margin: 6px 0; padding-left: 20px; font-size: .88rem; }
+.fruit-report li + li { margin-top: 6px; }
+.fruit-report details { margin-top: 10px; font-size: .84rem; }
+.fruit-report summary { cursor: pointer; color: var(--brand-dark); font-weight: 650; }
+.fruit-chart { display: grid; gap: 6px; }
+.fruit-chart div { display: grid; grid-template-columns: 72px 1fr auto; gap: 8px; align-items: center; font-size: .83rem; }
+.fruit-chart meter { width: 100%; height: 14px; }
+.fruit-chart meter::-webkit-meter-optimum-value { background: var(--brand); }
+.fruit-chart meter::-moz-meter-bar { background: var(--brand); }
+#fruit-print { display: none; }
+@media (max-width: 740px) {
+  .fruit-analysis-main { padding: 0 14px 16px; }
+  .fruit-analysis-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 440px) {
+  .fruit-nav a { font-size: .75rem; padding-inline: 7px; min-height: 33px; }
+  .fruit-metrics { grid-template-columns: 1fr; }
+}
+@page { size: A4 landscape; margin: 9mm; }
+@media print {
+  body > :not(#fruit-print) { display: none !important; }
+  #fruit-print { display: block; color: #151515; }
+  .fruit-print-page { break-after: page; }
+  .fruit-print-page:last-child { break-after: auto; }
+  .fruit-print-page h2 { font-size: 13pt; margin: 0 0 2mm; }
+  .fruit-section-title {
+    border: 1pt solid #333; background: #eee; color: #111; font-size: 12pt; padding: 1mm;
+  }
+  .fruit-scroll { overflow: visible; }
+  .fruit-table { min-width: 0; font-size: 8.5pt; line-height: 1.2; }
+  .fruit-table th, .fruit-table td {
+    padding: 1mm; border: .45pt solid #707070 !important; color: #151515;
+  }
+  .fruit-table thead { display: table-header-group; }
+  .fruit-table tr { break-inside: avoid; }
+  .fruit-table thead th { border-bottom: 1pt solid #333 !important; background: #eee; }
+  .fruit-table td span + span { margin-top: 0; }
+  .fruit-table .fruit-missing, .fruit-notes { color: #222; }
+  .fruit-notes { font-size: 7.5pt; line-height: 1.2; padding: 1.3mm 0; }
+}
+
+
+.fruit-intro { min-height: 0; padding-block: 24px 18px; }
+.fruit-intro h1 { margin-bottom: 0; }
+.fruit-toolbar {
+  position: sticky; top: 0; z-index: 3; display: grid; gap: 7px;
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--white); box-shadow: 0 3px 12px var(--shadow); margin-bottom: 12px;
+}
+.fruit-toolbar-row { display: flex; gap: 7px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.fruit-toolbar .mode-switch { width: max-content; margin: 0; padding: 2px; }
+.fruit-cycle-actions, .fruit-output { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.fruit-toolbar .mode-switch button, .fruit-toolbar .week-tabs button,
+.fruit-toolbar .primary, .fruit-toolbar .secondary { min-height: 38px; }
+.fruit-toolbar .fruit-controls { margin-top: 5px; }
+.fruit-toolbar .week-tabs { min-width: 0; }
+.fruit-toolbar [data-week] { padding-inline: 12px; }
+.fruit-menu-header { flex-wrap: wrap; padding-block: 12px; }
+.fruit-output select {
+  min-height: 38px; border: 1px solid var(--control-border); border-radius: 8px;
+  background: var(--white); color: var(--ink); font: inherit; font-size: .82rem; padding: 5px 9px;
+}
+.fruit-overview { margin-bottom: 12px; }
+.fruit-overview-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 11px 16px; border-bottom: 1px solid var(--line);
+}
+.fruit-overview-header h2 { font-size: 1.08rem; }
+.fruit-overview-header p { font-size: .82rem; color: var(--muted); }
+#cycle-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 16px 12px; }
+#cycle-numbers > :only-child { grid-column: 1 / -1; }
+.fruit-overview-stat h3 { font-size: .9rem; }
+.fruit-overview-stat p { font-size: .85rem; color: var(--muted); }
+.fruit-alert { color: var(--brand-dark); font-weight: 700; }
+.fruit-week-list { list-style: none; padding: 0 !important; display: grid; gap: 3px; }
+.fruit-week-list li { display: flex; justify-content: space-between; gap: 7px; border-bottom: 1px solid var(--line); padding: 4px 0; }
+.fruit-week-list li + li { margin-top: 0; }
+.fruit-analysis-main { padding-top: 15px; }
+.fruit-analysis-main .fruit-report + .fruit-report.fruit-week-chart { margin-top: 14px; }
+.fruit-scroll:not(.fruit-day) tbody th:first-child { position: sticky; left: 0; }
+.fruit-scroll.fruit-day .fruit-table { min-width: 0; }
+.fruit-scroll.fruit-day .fruit-diet-col { width: 43%; }
+#fruit-status { z-index: 5; }
+@media (max-width: 575px) {
+  .fruit-toolbar { padding-inline: 8px; }
+  .fruit-toolbar .mode-switch button, .fruit-toolbar button { font-size: .78rem; padding-inline: 7px; }
+  .fruit-toolbar .week-tabs { width: 100%; justify-content: space-between; }
+  .fruit-toolbar [data-week] { padding-inline: 7px; }
+  .fruit-toolbar .fruit-controls { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.03fr) minmax(0,.85fr); gap: 5px; }
+  .fruit-toolbar .fruit-controls select { min-width: 0; padding-inline: 3px; font-size: .78rem; }
+  .fruit-menu-header { padding-inline: 10px; gap: 5px; }
+}
+@media print {
+  .fruit-scroll:not(.fruit-day) tbody th:first-child { position: static; }
+}
+
+.fruit-cycle-actions button:disabled { cursor: default; }
+
