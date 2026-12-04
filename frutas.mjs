@@ -1,5 +1,6 @@
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=1';
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-1';
 import {analyze, createCycle, days, mealNames, menuRows, normal, optionsByWeek, replaceWeek, sameDayMatches} from './frutas-analise.mjs?v=4';
 import {fruitCycleToOds} from './ods-daher.mjs?v=frutas-2';
 
@@ -13,16 +14,15 @@ const sectionRows = (plan, selected) => selected === 'all'
 const choice = (value, text = value) => `<option value="${escape(value)}">${escape(text)}</option>`;
 const everyDay = days.map((_, index) => index);
 let activeWeek = 0;
-let cycle = restore() ?? createCycle();
+const shared = await readSharedCycle('frutas', decodeFruit);
+let cycle = shared?.cycle ?? readStoredCycle(legacyKey, decodeFruit) ?? createCycle();
 let previous;
 let statusTimeout;
 
-function restore() {
-  return readStoredCycle(legacyKey, saved => {
-    if (!Array.isArray(saved) || saved.length !== 4) return null;
-    const plans = saved.map((source, index) => optionsByWeek[index].find(plan => plan.source === source));
-    return plans.every(Boolean) ? plans : null;
-  });
+function decodeFruit(saved) {
+  if (!Array.isArray(saved) || saved.length !== 4) return null;
+  const plans = saved.map((source, index) => optionsByWeek[index].find(plan => plan.source === source));
+  return plans.every(Boolean) ? plans : null;
 }
 
 function message(text) {
@@ -289,8 +289,11 @@ $('#export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 });
 
-const canEdit = installEditingLock();
-saveInitialCycle(storageKey, cycle.map(plan => plan.source));
+const canEdit = installEditingLock(shared);
+if (!shared) {
+  saveInitialCycle(storageKey, cycle.map(plan => plan.source));
+  installSharing('frutas', () => cycle.map(plan => plan.source));
+}
 renderMenu();
 renderAnalysis();
 renderPrint();

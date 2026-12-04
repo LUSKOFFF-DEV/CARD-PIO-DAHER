@@ -1,5 +1,6 @@
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=1';
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-1';
 import {analyze, catalogFlags, days, defaultDiet, dietOptions, generate, readCycle, serializeCycle, weekEntries} from './lanches-analise.mjs?v=2';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=saladas-1';
 
@@ -12,7 +13,8 @@ const escape = value => value.replace(/[&<>"']/g, char => ({
 }[char]));
 const option = (value, text = value) => `<option value="${escape(value)}">${escape(text)}</option>`;
 let week = 0;
-let cycle = readLocal() ?? generate();
+const shared = await readSharedCycle('lanches', readCycle);
+let cycle = shared?.cycle ?? readLocal() ?? generate();
 let previous = null;
 let statusTimeout;
 
@@ -267,8 +269,11 @@ $('#export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 });
 
-const canEdit = installEditingLock();
-saveInitialCycle(storageKey, serializeCycle(cycle));
+const canEdit = installEditingLock(shared);
+if (!shared) {
+  saveInitialCycle(storageKey, serializeCycle(cycle));
+  installSharing('lanches', () => serializeCycle(cycle));
+}
 renderOverview();
 renderMenu();
 renderAnalysis();

@@ -1,5 +1,6 @@
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=1';
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-1';
 import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=molhos-1';
 import {menuToOds} from './ods-daher.mjs?v=molhos-1';
 import {normalizeMeal} from './preparacoes.mjs?v=molhos-1';
@@ -12,14 +13,13 @@ const storageKey = cycleKey(legacyKey);
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const icon = name => `<i class="icon ${name}" aria-hidden="true"></i>`;
 
-function readMenu() {
-  return readStoredCycle(legacyKey, saved => {
-    const cleaned = Array.isArray(saved) ? saved.map(normalizeMeal) : null;
-    return validate(cleaned) ? cleaned : null;
-  });
+function decodeMenu(saved) {
+  const cleaned = Array.isArray(saved) ? saved.map(normalizeMeal) : null;
+  return validate(cleaned) ? cleaned : null;
 }
 
-let menu = readMenu() || generate();
+const shared = await readSharedCycle('almoco', decodeMenu);
+let menu = shared?.cycle ?? readStoredCycle(legacyKey, decodeMenu) ?? generate();
 let previous = null;
 let week = 0;
 let view = 'all';
@@ -196,7 +196,7 @@ $('.mode-switch').addEventListener('click', event => {
   if (!button) return;
   mode = button.dataset.mode;
   const hash = mode === 'analysis' ? '#analise' : window.location.pathname + window.location.search;
-  window.history.replaceState(null, '', hash);
+  if (!shared) window.history.replaceState(null, '', hash);
   render({keepOpen: true});
 });
 window.addEventListener('hashchange', () => {
@@ -323,7 +323,10 @@ $('#print').addEventListener('click', () => {
 });
 window.addEventListener('beforeprint', preparePrint);
 
-const canEdit = installEditingLock();
-if (menu) saveInitialCycle(storageKey, menu);
+const canEdit = installEditingLock(shared);
+if (!shared && menu) {
+  saveInitialCycle(storageKey, menu);
+  installSharing('almoco', () => menu);
+}
 render();
 

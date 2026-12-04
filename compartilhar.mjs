@@ -1,0 +1,155 @@
+import {cycleKey} from './armazenamento.mjs';
+
+const sections = {
+  almoco: {key: 'cardapio-snd:ciclo:1', label: 'Almoço e jantar'},
+  frutas: {key: 'cardapio-snd:frutas:1', label: 'Frutas'},
+  saladas: {key: 'cardapio-snd:saladas:1', label: 'Saladas'},
+  lanches: {key: 'cardapio-snd:lanche-da-tarde:1', label: 'Lanche da tarde'},
+};
+const maxEncoded = 32000;
+const maxDecoded = 240000;
+
+function toBase64(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x2000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x2000));
+  }
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+export async function makeToken(cycles) {
+  const payload = new TextEncoder().encode(JSON.stringify({version: 1, cycles}));
+  if (payload.length > maxDecoded) throw Error('Ciclo acima do tamanho permitido');
+  const zipped = new Blob([payload]).stream().pipeThrough(new CompressionStream('deflate'));
+  const token = toBase64(new Uint8Array(await new Response(zipped).arrayBuffer()));
+  if (token.length > maxEncoded) throw Error('Link acima do tamanho permitido');
+  return token;
+}
+
+export async function decodeToken(token) {
+  if (!token || token.length > maxEncoded || !/^[A-Za-z0-9_-]+$/.test(token)) throw Error('Link inválido');
+  const binary = atob(token.replaceAll('-', '+').replaceAll('_', '/'));
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+  const decoder = new TextDecoder('utf-8', {fatal: true});
+  let text = '';
+  let size = 0;
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxDecoded) throw Error('Ciclo acima do tamanho permitido');
+      text += decoder.decode(value, {stream: true});
+    }
+    text += decoder.decode();
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+  const document = JSON.parse(text);
+  if (document?.version !== 1 || !document.cycles || /[<>]/.test(text)) throw Error('Ciclo inválido');
+  return Object.fromEntries(Object.keys(sections)
+    .filter(key => Array.isArray(document.cycles[key])).map(key => [key, document.cycles[key]]));
+}
+
+function showBadLink() {
+  const content = document.createElement('main');
+  content.className = 'shell';
+  content.innerHTML = `<section class="intro"><div>
+    <h1>Link de consulta indisponível</h1>
+    <p>Peça à equipe do SND um novo link para consultar este ciclo.</p>
+    </div></section>`;
+  document.querySelector('header nav')?.remove();
+  document.querySelector('main').replaceWith(content);
+}
+
+export async function readSharedCycle(key, decode) {
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (!params.has('ciclo')) return null;
+  try {
+    const token = params.get('ciclo');
+    const cycles = await decodeToken(token);
+    const cycle = decode(cycles[key]);
+    if (!cycle) throw Error('Aba sem ciclo válido');
+    return {token, cycle, keys: Object.keys(cycles)};
+  } catch {
+    showBadLink();
+    throw Error('O link de consulta está incompleto ou inválido.');
+  }
+}
+
+function collectCycles(current, getCycle) {
+  const cycles = {};
+  for (const [id, section] of Object.entries(sections)) {
+    if (id === current) {
+      const active = getCycle();
+      if (Array.isArray(active)) cycles[id] = active;
+      continue;
+    }
+    try {
+      const raw = localStorage.getItem(cycleKey(section.key)) ?? localStorage.getItem(section.key);
+      const stored = JSON.parse(raw);
+      if (Array.isArray(stored)) cycles[id] = stored;
+    } catch {
+      // Abas sem ciclo legível ficam fora do link.
+    }
+  }
+  return cycles;
+}
+
+export function installSharing(section, getCycle) {
+  const controls = document.querySelector('.cardapio-lock .cardapio-lock-actions');
+  const button = document.createElement('button');
+  button.className = 'secondary';
+  button.type = 'button';
+  button.textContent = 'Compartilhar cardápio';
+  controls.prepend(button);
+
+  const dialog = document.createElement('dialog');
+  dialog.className = 'cardapio-lock-dialog';
+  dialog.setAttribute('aria-labelledby', 'share-title');
+  dialog.innerHTML = `<form method="dialog">
+    <h2 id="share-title">Compartilhar cardápio</h2>
+    <p>O link abre em modo de consulta e guarda o ciclo atual de cada aba incluída.</p>
+    <p id="share-sections"></p>
+    <label for="share-address">Link de consulta</label>
+    <input id="share-address" type="url" readonly>
+    <p id="share-feedback" role="status"></p>
+    <div class="cardapio-lock-actions">
+      <button class="secondary" value="close" autofocus>Fechar</button>
+      <button class="primary" type="button" data-share-copy disabled>Copiar link</button>
+    </div></form>`;
+  document.body.append(dialog);
+  const field = dialog.querySelector('input');
+  const feedback = dialog.querySelector('#share-feedback');
+  const copy = dialog.querySelector('[data-share-copy]');
+  button.addEventListener('click', async () => {
+    copy.disabled = true;
+    field.value = '';
+    const cycles = collectCycles(section, getCycle);
+    dialog.querySelector('#share-sections').textContent = 'Inclui ' +
+      Object.keys(cycles).map(id => sections[id].label).join(', ') + '.';
+    feedback.textContent = 'Preparando o link…';
+    dialog.showModal();
+    try {
+      if (!cycles[section]) throw Error('Ciclo indisponível');
+      const url = new URL(location.href);
+      url.search = '?consulta=1';
+      url.hash = new URLSearchParams({ciclo: await makeToken(cycles)}).toString();
+      field.value = url.href;
+      feedback.textContent = 'Se o cardápio mudar, gere um novo link.';
+      copy.disabled = false;
+    } catch {
+      feedback.textContent = 'Não foi possível criar o link neste navegador. Use a opção de imprimir para salvar o PDF.';
+    }
+  });
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(field.value);
+      feedback.textContent = 'Link copiado.';
+    } catch {
+      field.select();
+      feedback.textContent = 'O link está selecionado. Use o comando de copiar do seu aparelho.';
+    }
+  });
+}

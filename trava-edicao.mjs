@@ -8,9 +8,9 @@ export function saveInitialCycle(key, snapshot) {
   }
 }
 
-export function installEditingLock() {
+export function installEditingLock(shared = null) {
   let editing = false;
-  let presenting = new URL(location.href).searchParams.get(presentationParam) === '1';
+  let presenting = Boolean(shared) || new URL(location.href).searchParams.get(presentationParam) === '1';
   const toolbar = document.createElement('div');
   toolbar.className = 'cardapio-lock';
   toolbar.innerHTML = `
@@ -48,7 +48,7 @@ export function installEditingLock() {
 
   function render() {
     document.documentElement.toggleAttribute('data-cardapio-editing', editing && !presenting);
-    status.textContent = presenting ? 'Apresentação · Somente consulta' :
+    status.textContent = shared ? 'Ciclo compartilhado · Somente consulta' : presenting ? 'Apresentação · Somente consulta' :
       editing ? 'Edição desbloqueada' : 'Cardápio bloqueado para edição';
     toggle.textContent = editing ? 'Bloquear edição' : 'Desbloquear edição';
     toggle.hidden = presenting;
@@ -61,7 +61,14 @@ export function installEditingLock() {
       const url = new URL(link.href);
       if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) continue;
       const file = url.pathname.slice(base.pathname.length);
-      if (!['', 'index.html', 'frutas.html', 'saladas.html', 'lanches.html'].includes(file)) continue;
+      const destinations = {'': 'almoco', 'index.html': 'almoco', 'frutas.html': 'frutas', 'saladas.html': 'saladas', 'lanches.html': 'lanches'};
+      const section = destinations[file];
+      if (!section) continue;
+      if (shared && !shared.keys.includes(section)) {
+        link.hidden = true;
+        continue;
+      }
+      if (shared) url.hash = new URLSearchParams({ciclo: shared.token}).toString();
       url.searchParams.set(presentationParam, '1');
       link.href = url.href;
     }

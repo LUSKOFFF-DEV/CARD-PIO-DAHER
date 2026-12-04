@@ -1,5 +1,6 @@
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=1';
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-1';
 import {analyze, days, diets, generateSalads, readCycle} from './saladas-analise.mjs?v=1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=saladas-1';
 
@@ -13,7 +14,8 @@ const escape = value => value.replace(/[&<>"']/g, char => ({
 }[char]));
 const weekDays = (cycle, week) => cycle.slice(week * days.length, (week + 1) * days.length);
 let week = 0;
-let cycle = restore() ?? generateSalads();
+const shared = await readSharedCycle('saladas', readCycle);
+let cycle = shared?.cycle ?? restore() ?? generateSalads();
 let previous = null;
 let statusTimeout;
 
@@ -229,8 +231,11 @@ $('#export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 3000);
 });
 
-const canEdit = installEditingLock();
-saveInitialCycle(storageKey, cycle.map(pair => pair.id));
+const canEdit = installEditingLock(shared);
+if (!shared) {
+  saveInitialCycle(storageKey, cycle.map(pair => pair.id));
+  installSharing('saladas', () => cycle.map(pair => pair.id));
+}
 renderOverview();
 renderMenu();
 renderAnalysis();
