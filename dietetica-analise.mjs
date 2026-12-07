@@ -119,6 +119,7 @@ function adjacentOK(group, item, neighbor, sameSlot) {
     return item.title!==neighbor.title && item.adapted.title!==neighbor.adapted.title;
   }
   if (group.kind === 'pures' && sameSlot) return !intersects(item.families,neighbor.families);
+  if (group.kind === 'sopas' && sameSlot && item.protein && item.protein===neighbor.protein) return false;
   return !isSameRecipe(item,neighbor);
 }
 
@@ -268,7 +269,7 @@ export function reviewCycle(cycle, selected, period = null) {
   const duplicateDay = [];
   for (const day of days) {
     const entries = group.ids.map(id=>cycle[id][day]);
-    const families = item => selected==='proteinas' ? [item.protein] : item.families;
+    const families = item => selected==='proteinas' ? [item.protein] : [...item.families,...(item.protein?[item.protein]:[])];
     const dayFamilies = unique(entries.flatMap(families));
     for (const name of dayFamilies) ingredientCounts.set(name,(ingredientCounts.get(name)??0)+1);
     const same = entries.some((item,index)=>entries.slice(0,index).some(other=>!group.mix(item,other)));

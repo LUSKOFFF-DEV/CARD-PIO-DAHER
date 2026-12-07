@@ -6,7 +6,7 @@ import {downloadRecipes,recipeMenu,recipePrint,weeklyRecipes} from './receitas-s
 import {dieteticaRecipe} from './receitas-dietetica.mjs';
 import {
   analysisGroups,days,decodeCycle,encodeCycle,fixedRows,makeCycle,menuRows,menuSections,offer,recipeRows,reviewCycle
-} from './dietetica-analise.mjs?v=2';
+} from './dietetica-analise.mjs?v=3';
 
 const $ = selector => document.querySelector(selector);
 const key = 'cardapio-snd:dietetica:1';
@@ -100,7 +100,7 @@ const sameDayLabels = {
 };
 const groupNotes = {
   guarnicoes:'As guarnições 1 e 2 alternam opções do mesmo catálogo. As linhas laxante e constipante usam as opções registradas para cada dieta.',
-  sopas:'As fichas usam as combinações registradas nas planilhas. Batata inglesa, chuchu e cenoura são bases presentes em grande parte do catálogo.',
+  sopas:'A sopa batida com proteína alterna carne bovina e frango a cada dia. Batata inglesa, chuchu e cenoura são bases presentes em grande parte do catálogo.',
   pures:'Os purês usam o catálogo comum dos níveis 4 e 5, com quatro opções de ingredientes diferentes a cada dia.',
   proteinas:'O almoço e o jantar usam uma carne bovina e uma carne branca por dia. A frequência conta a proteína por refeição, considerando a versão do nível 4 como adaptação do mesmo prato.'
 };
