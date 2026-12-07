@@ -1,0 +1,29 @@
+.periodo-table td, .periodo-table th { overflow-wrap: break-word; }
+.periodo-table .fruit-diet-col { width: 16%; }
+.medicos-table { min-width: 660px; }
+.medicos-table td:nth-child(3) { font-weight: 700; color: var(--brand-dark); }
+.montagem-table td { line-height: 1.55; }
+.periodo-chart div { grid-template-columns: minmax(120px, 1fr) minmax(28px, 1fr) auto; }
+.periodo-chart span:last-child { white-space: nowrap; }
+#periodo-status { z-index: 5; }
+#periodo-print { display: none; }
+@media (max-width: 600px) {
+  .fruit-toolbar .mode-switch { flex-wrap: wrap; width: 100%; }
+  .fruit-toolbar .mode-switch button { flex: 1 0 auto; }
+}
+@page periodo { size: A4 landscape; margin: 10mm; }
+@media print {
+  body:has(#periodo-print) > :not(#periodo-print) { display: none !important; }
+  body:has(#periodo-print) > #periodo-print {
+    display: block !important;
+    font-family: Arial, sans-serif;
+    color: #151515;
+    page: periodo;
+  }
+  .fruit-print-page { break-inside: avoid-page; }
+  #periodo-print h2 { font-size: 14pt; margin: 0 0 2mm; }
+  #periodo-print .periodo-table { width: 100%; min-width: 0; font-size: 9pt; line-height: 1.18; }
+  #periodo-print .periodo-table :is(th,td) { padding: .65mm 1mm; vertical-align: middle; }
+  #periodo-print .montagem-table { font-size: 8.2pt; }
+  #periodo-print .fruit-notes { padding: 2mm 0 0; font-size: 8.8pt; }
+}

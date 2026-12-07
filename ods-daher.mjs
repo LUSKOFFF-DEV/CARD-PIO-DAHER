@@ -191,10 +191,10 @@ export function weeklyTablesToOds(weeks, weekdays, heading) {
     ${value.split('\n').map(line => `<text:p>${escapeXml(line)}</text:p>`).join('')}</table:table-cell>`;
   const sheets = weeks.map(({week, sections}) => {
     const title = `${heading} – ${week}ª semana`;
-    const rows = sections.map(({title: sectionTitle, rows: offers, notes}, index) =>
+    const rows = sections.map(({title: sectionTitle, rows: offers, notes, columnLabel}, index) =>
       row(mergedCell(title, 'Title', 8), index ? 'TurnBreak' : 'AutoRow') +
       row(mergedCell(sectionTitle.toLocaleUpperCase('pt-BR'), 'Section', 8)) +
-      row(fruitCell(sectionTitle.startsWith('Opções') ? 'OPÇÃO' : 'DIETA', 'Header') +
+      row(fruitCell(columnLabel ?? (sectionTitle.startsWith('Opções') ? 'OPÇÃO' : 'DIETA'), 'Header') +
         weekdays.map(day => fruitCell(day.toLocaleUpperCase('pt-BR'), 'Header')).join('')) +
       offers.map(([diet, values, review]) => row(fruitCell(diet, 'Label') +
         values.map(value => fruitCell(value || (review ? 'Conferir' : 'Sem registro'), 'FruitText')).join(''))).join('') +
@@ -208,11 +208,11 @@ export function weeklyTablesToOds(weeks, weekdays, heading) {
 }
 
 
-export function recipeWeeksToOds(weeks, heading, columns, notes) {
+export function recipeWeeksToOds(weeks, heading, columns, notes, sheetNames = []) {
   const widths = ['4.7cm','6.8cm','9.6cm','6.8cm'];
   const names = widths.map((_,index) => `RecipeCol${index}`);
   const sheets = weeks.map((items,index) => {
-    const label = `Semana ${index+1}`;
+    const label = sheetNames[index] ?? `Semana ${index+1}`;
     const body = row(mergedCell(`${heading} · ${label}`, 'Title', 4)) +
       notes.map(note => row(mergedCell(note, 'SauceText', 4))).join('') +
       '<table:table-header-rows>'+row(columns.map(name => cell(name, 'Header')).join(''))+'</table:table-header-rows>' +
