@@ -1,6 +1,6 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=ceia-1';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=dietetica-1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock} from './trava-edicao.mjs?v=ceia-1';
+import {installEditingLock} from './trava-edicao.mjs?v=dietetica-1';
 import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=revisao-nutri-1';
 import {menuToOds} from './ods-daher.mjs?v=molhos-1';
 import {sauceList, sauceNote, useLabel} from './molhos.mjs';

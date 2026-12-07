@@ -8,6 +8,7 @@ const sections = {
   ceia: {key: 'cardapio-snd:ceia:1', label: 'Ceia'},
   saladas: {key: 'cardapio-snd:saladas:1', label: 'Saladas'},
   lanches: {key: 'cardapio-snd:lanche-da-tarde:1', label: 'Lanche da tarde'},
+  dietetica: {key: 'cardapio-snd:dietetica:1', label: 'Dietética'},
 };
 const maxEncoded = 32000;
 const maxDecoded = 240000;

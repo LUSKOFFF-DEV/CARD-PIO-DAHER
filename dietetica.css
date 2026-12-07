@@ -1,0 +1,39 @@
+.diet-table { --diet-col-width: 170px; }
+.diet-table .fruit-diet-col { width: var(--diet-col-width); }
+.diet-table .diet-group th {
+  position: static !important;
+  text-align: center !important;
+  background: var(--brand-soft) !important;
+  color: var(--brand-dark);
+  font-size: 1.13rem;
+  border-block: 1px solid var(--brand);
+  padding: .3rem;
+}
+.diet-notes p { margin: 0; }
+.diet-chart div { grid-template-columns: minmax(96px, 1fr) minmax(28px, 1fr) auto; }
+.diet-chart span { text-transform: capitalize; }
+.diet-chart span:last-child { white-space: nowrap; }
+#dietetica-status { z-index: 5; }
+#dietetica-print { display: none; }
+
+@media (max-width:575px) {
+  .fruit-toolbar .fruit-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .diet-table { --diet-col-width: 104px; }
+}
+
+@page dietetica-week { size: A4 landscape; margin: 9mm; }
+@media print {
+  body:has(#dietetica-print) > :not(#dietetica-print) { display: none !important; }
+  body:has(#dietetica-print) > #dietetica-print {
+    display: block !important;
+    page: dietetica-week;
+    font-family: Arial, sans-serif;
+    color: #151515;
+  }
+  #dietetica-print .fruit-print-page { break-inside: avoid-page; }
+  #dietetica-print h2 { margin: 0 0 2mm; line-height: 1.12; font-size: 13pt; }
+  #dietetica-print .diet-table { --diet-col-width: 16%; font-size: 8.8pt; line-height: 1.08; }
+  #dietetica-print .diet-table :is(th,td) { padding: .52mm .85mm; vertical-align: middle; overflow-wrap: break-word; }
+  #dietetica-print .diet-table .diet-group th { font-size: 10pt; padding: .48mm 0; color: #151515; }
+  #dietetica-print .diet-notes { padding: 1.5mm 0 0; font-size: 8.5pt; }
+}

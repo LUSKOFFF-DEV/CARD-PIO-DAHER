@@ -61,7 +61,7 @@ export function installEditingLock(shared = null) {
       const url = new URL(link.href);
       if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) continue;
       const file = url.pathname.slice(base.pathname.length);
-      const destinations = {'': 'almoco', 'index.html': 'almoco', 'frutas.html': 'frutas', 'sucos.html': 'sucos', 'sobremesas.html': 'sobremesas', 'saladas.html': 'saladas', 'lanches.html': 'lanches', 'ceia.html': 'ceia'};
+      const destinations = {'': 'almoco', 'index.html': 'almoco', 'frutas.html': 'frutas', 'sucos.html': 'sucos', 'sobremesas.html': 'sobremesas', 'saladas.html': 'saladas', 'lanches.html': 'lanches', 'ceia.html': 'ceia', 'dietetica.html': 'dietetica'};
       const section = destinations[file];
       if (!section) continue;
       if (shared && !shared.keys.includes(section)) {
