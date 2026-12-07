@@ -2,6 +2,8 @@ import {cycleKey, readStoredCycle} from './armazenamento.mjs';
 import {installSharing, readSharedCycle} from './compartilhar.mjs?v=ceia-1';
 import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=ceia-1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
+import {dessertRecipe} from './receitas-sobremesas.mjs?v=1';
+import {downloadRecipes,recipeMenu,recipePrint,weeklyRecipes} from './receitas-semana.mjs?v=1';
 import {createCycle as defaultFruits} from './frutas-analise.mjs?v=revisao-nutri-1';
 import {createJuiceCycle, decodeFruitSources, decodeJuice} from './sucos-analise.mjs?v=simples-1';
 import {
@@ -30,7 +32,7 @@ let cycle = shared?.cycle ?? readStoredCycle(key, decodeDesserts) ?? createDesse
 const canEdit = installEditingLock(shared);
 let previous = null;
 let week = 0;
-let analyzing = false;
+let mode = 'menu';
 let statusTimeout;
 
 const notes = [
@@ -77,11 +79,18 @@ function menuTable(current, selected, weekdays) {
   </table>`;
 }
 
+const recipeTitle = 'Receitas das sobremesas';
+const recipesFor = current => weeklyRecipes(current,dessertDiets,(diet,day)=>offer(diet,day).label,dessertRecipe);
+
 function renderMenu() {
   $('#week-title').textContent = `Semana ${week+1}`;
   $('#undo').disabled = !previous;
   document.querySelectorAll('[data-week]').forEach(button =>
     button.setAttribute('aria-current',String(Number(button.dataset.week) === week)));
+  if (mode === 'recipes') {
+    $('#dessert-menu').innerHTML = recipeMenu(recipesFor(week),recipeTitle);
+    return;
+  }
   const filter = $('#menu-day').value;
   const visible = filter === 'all' ? everyDay : [Number(filter)];
   $('#dessert-menu').innerHTML = `<h3 class="fruit-section-title">Sobremesa do almoço</h3>
@@ -91,6 +100,10 @@ function renderMenu() {
 
 function renderPrint() {
   const weeks = $('#print-period').value === 'week' ? [week] : [0,1,2,3];
+  if (mode === 'recipes') {
+    $('#dessert-print').innerHTML = recipePrint(weeks,recipesFor,recipeTitle);
+    return;
+  }
   $('#dessert-print').innerHTML = weeks.map(w => `<section class="fruit-print-page">
     <h2>Sobremesas do almoço · Semana ${w+1}</h2>
     ${menuTable(w,'all',everyDay)}${menuNotes()}
@@ -155,15 +168,19 @@ function renderAnalysis() {
   </div>`;
 }
 
-function setMode(open) {
-  analyzing = open;
-  for (const id of ['planner','menu-controls']) $(`#${id}`).hidden = open;
-  $('#analysis').hidden = !open;
+function setMode(nextMode) {
+  mode = nextMode;
+  const analyzing = mode === 'analysis';
+  for (const id of ['planner','menu-controls']) $(`#${id}`).hidden = analyzing;
+  $('#analysis').hidden = !analyzing;
+  for (const id of ['menu-filters','cycle-actions','replace-week']) $(`#${id}`).hidden = mode === 'recipes';
   document.querySelectorAll('[data-mode]').forEach(button =>
-    button.setAttribute('aria-pressed',String((button.dataset.mode === 'analysis') === open)));
-  if (open) {
+    button.setAttribute('aria-pressed',String(button.dataset.mode === mode)));
+  if (analyzing) {
     activeReferences = references();
     renderAnalysis();
+  } else {
+    renderMenu();
   }
   window.scrollTo({top:0,behavior:'instant'});
 }
@@ -214,8 +231,8 @@ if (!cycle) {
     const button = event.target.closest('[data-mode]');
     if (!button) return;
     const open = button.dataset.mode === 'analysis';
-    if (open && !analyzing) $('#analysis-diet').value = $('#menu-diet').value;
-    setMode(open);
+    if (open && mode !== 'analysis') $('#analysis-diet').value = $('#menu-diet').value;
+    setMode(button.dataset.mode);
   });
   for (const id of ['#menu-diet','#menu-day']) $(id).addEventListener('change',renderMenu);
   for (const id of ['#analysis-diet','#analysis-period']) $(id).addEventListener('change',renderAnalysis);
@@ -237,9 +254,12 @@ if (!cycle) {
     window.print();
   });
   window.addEventListener('beforeprint',renderPrint);
-  $('#export').addEventListener('click',exportCycle);
+  $('#export').addEventListener('click',() => {
+    if (mode === 'recipes') downloadRecipes(recipesFor,recipeTitle,'Receitas_Sobremesas_SND.ods');
+    else exportCycle();
+  });
   window.addEventListener('storage',event => {
-    if (!shared && analyzing && [cycleKey(fruitKey),cycleKey(juiceKey)].includes(event.key)) {
+    if (!shared && mode === 'analysis' && [cycleKey(fruitKey),cycleKey(juiceKey)].includes(event.key)) {
       activeReferences = references();
       renderAnalysis();
     }

@@ -207,3 +207,21 @@ export function weeklyTablesToOds(weeks, weekdays, heading) {
   return workbookToOds(sheets, cellStyle('FruitText', '#ffffff', '#232328', 'normal', 8.5, '', undefined, 'start'));
 }
 
+
+export function recipeWeeksToOds(weeks, heading, columns, notes) {
+  const widths = ['4.7cm','6.8cm','9.6cm','6.8cm'];
+  const names = widths.map((_,index) => `RecipeCol${index}`);
+  const sheets = weeks.map((items,index) => {
+    const label = `Semana ${index+1}`;
+    const body = row(mergedCell(`${heading} · ${label}`, 'Title', 4)) +
+      notes.map(note => row(mergedCell(note, 'SauceText', 4))).join('') +
+      '<table:table-header-rows>'+row(columns.map(name => cell(name, 'Header')).join(''))+'</table:table-header-rows>' +
+      items.map(values => row(values.map((value,i) => cell(value, i ? 'SauceText' : 'SauceName')).join(''))).join('');
+    return `<table:table table:name="${label}" table:style-name="Week">
+      ${names.map(name => `<table:table-column table:style-name="${name}"/>`).join('')}${body}</table:table>`;
+  });
+  const recipeStyles = widths.map((width,index) => `<style:style style:name="${names[index]}" style:family="table-column">
+    <style:table-column-properties style:column-width="${width}"/>
+  </style:style>`).join('');
+  return workbookToOds(sheets, recipeStyles);
+}

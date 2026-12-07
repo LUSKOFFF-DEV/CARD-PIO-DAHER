@@ -2,6 +2,8 @@ import {cycleKey,readStoredCycle} from './armazenamento.mjs';
 import {installSharing,readSharedCycle} from './compartilhar.mjs?v=ceia-1';
 import {installEditingLock,saveInitialCycle} from './trava-edicao.mjs?v=ceia-1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
+import {ceiaRecipe} from './receitas-ceia.mjs?v=1';
+import {downloadRecipes,recipeMenu,recipePrint,weeklyRecipes} from './receitas-semana.mjs?v=1';
 import {createCycle as defaultFruits} from './frutas-analise.mjs?v=revisao-nutri-1';
 import {createJuiceCycle,decodeFruitSources,decodeJuice} from './sucos-analise.mjs?v=simples-1';
 import {createDesserts,decodeDesserts,referencesByDay} from './sobremesas-analise.mjs?v=3';
@@ -36,7 +38,7 @@ function getReferences() {
 let references=getReferences();
 let cycle=shared?.cycle??readStoredCycle(key,decodeCeia)??createCeia(references);
 const canEdit=installEditingLock(shared);
-let week=0,previous=null,analyzing=false,statusTimeout;
+let week=0,previous=null,mode='menu',statusTimeout;
 const pending='Conferir com o SND';
 const notes=[
   'Nas dietas com restrição e nas dietas de consistência modificada, siga a ficha do SND.',
@@ -82,11 +84,18 @@ function table(current,selected,visible) {
   </table>`;
 }
 
+const recipeTitle = 'Receitas da ceia';
+const recipesFor = current => weeklyRecipes(current,ceiaDiets,(diet,day)=>diet.group ? offer(diet,day).title : null,ceiaRecipe);
+
 function renderMenu() {
   $('#week-title').textContent=`Semana ${week+1}`;
   $('#undo').disabled=!previous;
   document.querySelectorAll('[data-week]').forEach(button=>
     button.setAttribute('aria-current',String(Number(button.dataset.week)===week)));
+  if (mode === 'recipes') {
+    $('#ceia-menu').innerHTML = recipeMenu(recipesFor(week),recipeTitle);
+    return;
+  }
   const filter=$('#menu-day').value;
   const visible=filter==='all'?weekdays:[Number(filter)];
   $('#ceia-menu').innerHTML=`<h3 class="fruit-section-title">Ceia</h3>
@@ -96,6 +105,10 @@ function renderMenu() {
 
 function renderPrint() {
   const weeks=$('#print-period').value==='week'?[week]:[0,1,2,3];
+  if (mode === 'recipes') {
+    $('#ceia-print').innerHTML = recipePrint(weeks,recipesFor,recipeTitle);
+    return;
+  }
   $('#ceia-print').innerHTML=weeks.map(w=>`<section class="fruit-print-page"><h2>Cardápio da ceia · Semana ${w+1}</h2>
     ${table(w,'all',weekdays)}${menuNotes()}</section>`).join('');
 }
@@ -155,15 +168,19 @@ function renderAnalysis() {
   </div>`;
 }
 
-function setMode(open) {
-  analyzing=open;
-  for(const id of ['planner','menu-controls']) $(`#${id}`).hidden=open;
-  $('#analysis').hidden=!open;
-  document.querySelectorAll('[data-mode]').forEach(btn=>
-    btn.setAttribute('aria-pressed',String((btn.dataset.mode==='analysis')===open)));
-  if(open) {
-    references=getReferences();
+function setMode(nextMode) {
+  mode = nextMode;
+  const analyzing = mode === 'analysis';
+  for (const id of ['planner','menu-controls']) $(`#${id}`).hidden = analyzing;
+  $('#analysis').hidden = !analyzing;
+  for (const id of ['menu-filters','cycle-actions','replace-week']) $(`#${id}`).hidden = mode === 'recipes';
+  document.querySelectorAll('[data-mode]').forEach(button =>
+    button.setAttribute('aria-pressed',String(button.dataset.mode === mode)));
+  if (analyzing) {
+    references = getReferences();
     renderAnalysis();
+  } else {
+    renderMenu();
   }
   window.scrollTo({top:0,behavior:'instant'});
 }
@@ -210,8 +227,8 @@ if(!cycle) {
     const button=event.target.closest('[data-mode]');
     if(!button)return;
     const open=button.dataset.mode==='analysis';
-    if(open&&!analyzing) $('#analysis-diet').value=$('#menu-diet').value==='all'?'normal':$('#menu-diet').value;
-    setMode(open);
+    if(open&&mode!=='analysis') $('#analysis-diet').value=$('#menu-diet').value==='all'?'normal':$('#menu-diet').value;
+    setMode(button.dataset.mode);
   });
   for(const id of ['#menu-diet','#menu-day']) $(id).addEventListener('change',renderMenu);
   for(const id of ['#analysis-diet','#analysis-period']) $(id).addEventListener('change',renderAnalysis);
@@ -230,9 +247,12 @@ if(!cycle) {
   });
   $('#print').addEventListener('click',()=>{renderPrint();window.print();});
   window.addEventListener('beforeprint',renderPrint);
-  $('#export').addEventListener('click',exportCeia);
+  $('#export').addEventListener('click',() => {
+    if (mode === 'recipes') downloadRecipes(recipesFor,recipeTitle,'Receitas_Ceia_SND.ods');
+    else exportCeia();
+  });
   window.addEventListener('storage',event=>{
-    if(!shared&&analyzing&&Object.values(keys).map(cycleKey).includes(event.key)){
+    if(!shared&&mode==='analysis'&&Object.values(keys).map(cycleKey).includes(event.key)){
       references=getReferences();
       renderAnalysis();
     }

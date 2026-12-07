@@ -1,0 +1,44 @@
+.recipe-intro { padding: .85rem 1rem; color: var(--muted); font-size: .87rem; }
+.recipe-intro p { margin: 0; }
+.recipe-intro p + p { margin-top: .3rem; }
+.recipe-scroll { overflow-x: auto; }
+.recipe-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.recipe-table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: .88rem; line-height: 1.4; }
+.recipe-name-col { width: 16%; }
+.recipe-ingredients-col { width: 25%; }
+.recipe-method-col { width: 35%; }
+.recipe-uses-col { width: 24%; }
+.recipe-table :is(th,td) { padding: .7rem .8rem; border: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.recipe-table thead th { background: #ededf0; }
+.recipe-table tbody th { background: #fff5f5; color: #73121b; }
+.recipe-table tbody tr:nth-child(even) td { background: #fafafa; }
+.recipe-note { margin: .4em 0 0; font-weight: 650; }
+.recipe-source { display: block; margin-top: .25em; color: #8b1723; font-size: .87em; text-decoration: underline; }
+.recipe-use strong { display: block; }
+.recipe-use + .recipe-use { margin-top: .35em; }
+
+@media screen and (max-width: 700px) {
+  .recipe-scroll { padding: 0 .7rem .7rem; }
+  .recipe-table, .recipe-table tbody, .recipe-table tr, .recipe-table :is(th,td) { display: block; }
+  .recipe-table thead, .recipe-table colgroup { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .recipe-table tbody tr { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .recipe-table tbody tr + tr { margin-top: .6rem; }
+  .recipe-table :is(th,td) { border: 0; }
+  .recipe-table td { padding-top: .4rem; }
+  .recipe-table td::before { display: block; font-weight: 700; }
+  .recipe-table td:nth-child(2)::before { content: 'Ingredientes'; }
+  .recipe-table td:nth-child(3)::before { content: 'Modo de preparo'; }
+  .recipe-table td:nth-child(4)::before { content: 'Dias e dietas'; }
+}
+
+@media print {
+  .recipe-print-week + .recipe-print-week { break-before: page; }
+  .recipe-print-week h2 { font-size: 13pt; margin: 0; break-after: avoid-page; }
+  .recipe-intro { padding: 0 0 2mm; color: #151515; font-size: 8.5pt; break-after: avoid-page; }
+  .recipe-table { font-size: 9pt; line-height: 1.2; }
+  .recipe-table thead { display: table-header-group; }
+  .recipe-table tr { break-inside: avoid-page; }
+  .recipe-table :is(th,td) { border: .3pt solid #595959; padding: 1mm 1.5mm; }
+  .recipe-table :is(thead,tbody) th, .recipe-source { color: #151515; }
+  .recipe-source { text-decoration: none; }
+}

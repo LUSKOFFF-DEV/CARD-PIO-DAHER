@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="frutas.css?v=3">
   <link rel="stylesheet" href="sobremesas.css?v=2">
   <link rel="stylesheet" href="trava-edicao.css?v=1">
+  <link rel="stylesheet" href="receitas-semana.css?v=1">
   <title>Cardápio de Sobremesas • SND</title>
 </head>
 <body>
@@ -38,9 +39,10 @@
       <div class="fruit-toolbar-row">
         <nav class="mode-switch" aria-label="Visualização de sobremesas">
           <button type="button" data-mode="menu" aria-controls="planner" aria-pressed="true">Cardápio</button>
+          <button type="button" data-mode="recipes" aria-controls="planner" aria-pressed="false">Receitas</button>
           <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
         </nav>
-        <div class="fruit-cycle-actions">
+        <div class="fruit-cycle-actions" id="cycle-actions">
           <button class="secondary" id="undo" data-cardapio-edit type="button" disabled>Desfazer</button>
           <button class="secondary" id="generate" data-cardapio-edit type="button">Gerar novo ciclo</button>
         </div>
@@ -55,7 +57,7 @@
           </nav>
           <button class="primary" id="replace-week" data-cardapio-edit type="button"><i class="icon refresh" aria-hidden="true"></i> Trocar esta semana</button>
         </div>
-        <div class="fruit-controls">
+        <div class="fruit-controls" id="menu-filters">
           <label>Dieta ou opção <select id="menu-diet"></select></label>
           <label>Dia <select id="menu-day"></select></label>
         </div>
@@ -96,7 +98,7 @@
     <p class="toast" id="dessert-status" role="status" hidden></p>
   </main>
   <div id="dessert-print"></div>
-  <script type="module" src="sobremesas.mjs?v=ceia-1"></script>
+  <script type="module" src="sobremesas.mjs?v=receitas-1"></script>
   <script type="module" src="offline.mjs"></script>
 </body>
 </html>
