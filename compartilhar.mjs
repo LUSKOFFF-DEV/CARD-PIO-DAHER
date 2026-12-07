@@ -3,6 +3,7 @@ import {cycleKey} from './armazenamento.mjs';
 const sections = {
   almoco: {key: 'cardapio-snd:ciclo:1', label: 'Almoço e jantar'},
   frutas: {key: 'cardapio-snd:frutas:1', label: 'Frutas'},
+  sucos: {key: 'cardapio-snd:sucos:1', label: 'Sucos'},
   saladas: {key: 'cardapio-snd:saladas:1', label: 'Saladas'},
   lanches: {key: 'cardapio-snd:lanche-da-tarde:1', label: 'Lanche da tarde'},
 };
@@ -71,7 +72,7 @@ export async function readSharedCycle(key, decode) {
     const cycles = await decodeToken(token);
     const cycle = decode(cycles[key]);
     if (!cycle) throw Error('Aba sem ciclo válido');
-    return {token, cycle, keys: Object.keys(cycles)};
+    return {token, cycle, keys: Object.keys(cycles), snapshots: cycles};
   } catch {
     showBadLink();
     throw Error('O link de consulta está incompleto ou inválido.');
@@ -142,7 +143,7 @@ export function installSharing(section, getCycle) {
         Object.keys(cycles).map(id => sections[id].label).join(', ') + '.';
       if (!cycles[section]) throw Error('Ciclo indisponível');
       const url = new URL(location.href);
-      url.search = '?consulta=1&compartilhado=2';
+      url.search = '?consulta=1&compartilhado=3';
       url.hash = new URLSearchParams({ciclo: await makeToken(cycles)}).toString();
       field.value = url.href;
       feedback.textContent = 'Se o cardápio mudar, gere um novo link.';

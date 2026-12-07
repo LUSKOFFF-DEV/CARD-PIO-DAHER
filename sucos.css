@@ -1,0 +1,17 @@
+.juice-serving { color: var(--muted); font-size: .83em; margin-top: 2px; }
+.juice-frequency div { grid-template-columns: minmax(92px, 1fr) minmax(30px, 1fr) auto; }
+.juice-frequency span:last-child { white-space: nowrap; }
+.fruit-chart.juice-frequency + details .juice-frequency { margin-top: 9px; }
+.juice-print-turn th { text-align: center; background: #eee; font-weight: 800; }
+#juice-status { z-index: 5; }
+#juice-print { display: none; }
+
+@media print {
+  body:has(#juice-print) > :not(#juice-print) { display: none !important; }
+  body:has(#juice-print) > #juice-print { display: block !important; color: #151515; }
+  .juice-serving { color: #222; }
+  #juice-print .fruit-table { font-size: 8.5pt; }
+  #juice-print .fruit-table th, #juice-print .fruit-table td { padding: 1.15mm; }
+  #juice-print .juice-print-turn { break-after: avoid; }
+  #juice-print .juice-print-turn th { border-top: .85pt solid #333 !important; font-size: 10pt; }
+}
