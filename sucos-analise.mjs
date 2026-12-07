@@ -43,6 +43,7 @@ export const rows = juiceCatalog.flatMap(({name: meal, volume, rows: mealRows}, 
     })
   })));
 export const periods = mealNames;
+export const periodVolumes = juiceCatalog.map(meal => meal.volume);
 export const diets = Object.entries(labels);
 const groups = diets.map(([track]) => rows.map((row, i) => row.track === track ? i : -1).filter(i => i >= 0));
 const byId = rows.map(row => new Map(row.options.map(item => [item.id, item])));

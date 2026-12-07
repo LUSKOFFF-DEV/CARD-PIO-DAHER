@@ -4,9 +4,9 @@ import {installEditingLock} from './trava-edicao.mjs?v=sucos-simples-1';
 import {createCycle as defaultFruitCycle} from './frutas-analise.mjs?v=revisao-nutri-1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
 import {
-  auditJuices, createJuiceCycle, days, decodeFruitSources, decodeJuice, diets, encodeJuice, formatDay, periods,
+  auditJuices, createJuiceCycle, days, decodeFruitSources, decodeJuice, diets, encodeJuice, formatDay, periods, periodVolumes,
   replaceJuiceWeek, rows, weeklyMixLimit
-} from './sucos-analise.mjs?v=simples-1';
+} from './sucos-analise.mjs?v=impressao-1';
 
 const $ = selector => document.querySelector(selector);
 const key = 'cardapio-snd:sucos:1';
@@ -60,8 +60,14 @@ function offerRows(period, track, week, visibleDays) {
 const columnHeader = indices => `<thead><tr><th scope="col">Dieta ou opção</th>${indices.map(day =>
   `<th scope="col">${days[day]}</th>`).join('')}</tr></thead>`;
 const tableColumns = count => `<colgroup><col class="fruit-diet-col"><col span="${count}"></colgroup>`;
-const markupRows = data => data.map(row => `<tr><th scope="row">${escape(row.label)}</th>
-  ${row.offers.map(item => `<td>${escape(item.name)}<span class="juice-serving">${serving(item)}</span></td>`).join('')}</tr>`).join('');
+function markupRows(data, printVolume = null) {
+  return data.map(row => `<tr><th scope="row">${escape(row.label)}</th>
+    ${row.offers.map(item => {
+      const volume = printVolume === null ? `<span class="juice-serving">${serving(item)}</span>` :
+        item.ml === printVolume ? '' : ` <span class="juice-print-volume">(${serving(item)})</span>`;
+      return `<td>${escape(item.name)}${volume}</td>`;
+    }).join('')}</tr>`).join('');
+}
 
 function renderMenu() {
   $('#week-title').textContent = `Semana ${week + 1}`;
@@ -87,9 +93,13 @@ function renderMenu() {
 function renderPrint() {
   const selected = $('#print-period').value === 'week' ? [week] : [0, 1, 2, 3];
   $('#juice-print').innerHTML = selected.map(current => {
-    const sections = periods.map((name, index) => `<tbody><tr class="juice-print-turn"><th colspan="8" scope="rowgroup">${name}</th></tr>
-      ${markupRows(offerRows(index, 'all', current, allDays))}</tbody>`).join('');
+    const sections = periods.map((name, index) => {
+      const volume = periodVolumes[index];
+      return `<tbody><tr class="juice-print-turn"><th colspan="8" scope="rowgroup">${name} · ${volume} mL</th></tr>
+        ${markupRows(offerRows(index, 'all', current, allDays), volume)}</tbody>`;
+    }).join('');
     return `<section class="fruit-print-page"><h2>Cardápio de sucos e bebidas · Semana ${current + 1}</h2>
+      <p class="juice-print-note">O volume no cabeçalho vale para toda a refeição. As exceções aparecem na célula.</p>
       <table class="fruit-table" aria-label="Sucos e bebidas da semana ${current + 1}">
         ${tableColumns(7)}${columnHeader(allDays)}${sections}
       </table></section>`;

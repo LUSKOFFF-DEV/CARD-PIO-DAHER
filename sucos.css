@@ -6,12 +6,30 @@
 #juice-status { z-index: 5; }
 #juice-print { display: none; }
 
+@page juice-week { size: A4 landscape; margin: 9mm; }
+
 @media print {
   body:has(#juice-print) > :not(#juice-print) { display: none !important; }
-  body:has(#juice-print) > #juice-print { display: block !important; color: #151515; }
-  .juice-serving { color: #222; }
-  #juice-print .fruit-table { font-size: 8.5pt; }
-  #juice-print .fruit-table th, #juice-print .fruit-table td { padding: 1.15mm; }
-  #juice-print .juice-print-turn { break-after: avoid; }
-  #juice-print .juice-print-turn th { border-top: .85pt solid #333 !important; font-size: 10pt; }
+  body:has(#juice-print) > #juice-print {
+    display: block !important;
+    page: juice-week;
+    color: #151515;
+    font-family: Arial, sans-serif;
+  }
+  #juice-print .fruit-print-page { break-inside: avoid-page; }
+  #juice-print h2 { margin-bottom: 1mm; line-height: 1.1; }
+  #juice-print .juice-print-note { margin-bottom: 2mm; font-size: 8.5pt; line-height: 1.15; }
+  #juice-print .fruit-table { font-size: 9.25pt; line-height: 1.11; }
+  #juice-print .fruit-table .fruit-diet-col { width: 14%; }
+  #juice-print .fruit-table :is(th, td) {
+    padding: .55mm 1.1mm;
+    vertical-align: middle;
+    overflow-wrap: break-word;
+  }
+  #juice-print .juice-print-turn { break-after: avoid-page; }
+  #juice-print .juice-print-turn th {
+    border-top: .85pt solid #333 !important;
+    font-size: 10pt;
+  }
+  #juice-print .juice-print-volume { display: inline; white-space: nowrap; }
 }
