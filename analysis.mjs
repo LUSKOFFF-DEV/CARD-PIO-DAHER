@@ -1,5 +1,5 @@
 import {catalog} from './catalog.mjs?v=molhos-1';
-import {days, familyNames, mealNames} from './generator.mjs?v=molhos-1';
+import {dailyIssues, days, familyNames, mealNames} from './generator.mjs?v=revisao-nutri-1';
 
 const sideIngredients = {
   Arroz: /\barroz\b/,
@@ -107,6 +107,7 @@ export function auditMenu(menu, {week = null, meal = 'all'} = {}) {
     selectedMeal: meal,
     successiveCount: successive.length,
     reviews: reviewMenu(groupedMeals),
+    dailyChecks: dailyPairs.map(([first, second]) => ({first, issues: dailyIssues(first.row, second.row)})),
     byMeal: groupedMeals.filter(group => group.length).map(group => ({
       meal: group[0].row.meal, total: group.length,
       families: distribution(group, row => [familyNames[row.ing]])
@@ -256,6 +257,9 @@ export function analysisMarkup(data) {
     <section class="review-section" aria-labelledby="review-heading">
       <h3 id="review-heading" class="analysis-section-heading">Pontos para revisar</h3>
       <p class="analysis-note">A análise lê os nomes das preparações. Os alertas orientam a conferência das fichas técnicas, das porções e da composição da refeição.</p>
+      ${data.dailyChecks.length ? `<p><strong>${data.dailyChecks.filter(day => day.issues.length).length} de ${data.dailyChecks.length} dias com conflito</strong> na checagem de carnes brancas, preparações cremosas e maxixe com quiabo.</p>
+        ${data.dailyChecks.some(day => day.issues.length) ? `<ul>${data.dailyChecks.filter(day => day.issues.length).map(day =>
+          `<li>${occurrence(day.first).replace(' (almoço)', '')} · ${day.issues.join(' · ')}</li>`).join('')}</ul>` : ''}` : ''}
       ${reviewMarkup(data.reviews)}
     </section>
     <section class="analysis-card rotation-card" aria-labelledby="rotation-heading">

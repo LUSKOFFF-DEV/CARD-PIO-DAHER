@@ -70,24 +70,112 @@ export function analyze(weeks, diet, meal, option = '') {
   return {offered: recent.size, counts, occurrences, weekly, repeats, comparisons, missing, prep};
 }
 
-export function sameDayMatches(weeks, diet) {
-  const matches = [];
-  for (const plan of weeks) {
-    const values = [0, 1].map(meal => menuRows(plan, meal).find(row => row[0] === diet)?.[1]);
-    days.forEach((day, index) => {
-      const breakfast = fruitFamilies(values[0]?.[index] ?? '');
-      const dinner = fruitFamilies(values[1]?.[index] ?? '');
-      const shared = dinner.filter(family => breakfast.includes(family));
-      if (shared.length) matches.push({where: `Semana ${plan.week}, ${day.toLowerCase()}`, shared});
-    });
+// DM relates to the DM/CG row at breakfast. Other diet labels stay distinct.
+const dietKey = diet => diet === 'DM/CG' ? 'DM' : diet;
+const rowFor = (plan, meal, diet) => menuRows(plan, meal).find(row => row[0] === diet) ??
+  menuRows(plan, meal).find(row => dietKey(row[0]) === dietKey(diet));
+const formats = ['Laxante', 'Constipante'];
+
+function sharedFruit(breakfast, dinner, option = '') {
+  if (!option && formats.every(label => optionText(breakfast, label) && optionText(dinner, label))) {
+    return [...new Set(formats.flatMap(label => sharedFruit(breakfast, dinner, label)))];
   }
-  return matches;
+  const morning = fruitFamilies(optionText(breakfast, option));
+  return fruitFamilies(optionText(dinner, option)).filter(name => morning.includes(name));
+}
+
+export function sameDayMatches(weeks, diet, option = '') {
+  return weeks.flatMap(plan => {
+    const morning = rowFor(plan, 0, diet)?.[1] ?? [];
+    const dinner = rowFor(plan, 1, diet)?.[1] ?? [];
+    return days.flatMap((day, index) => {
+      const shared = sharedFruit(morning[index] ?? '', dinner[index] ?? '', option);
+      return shared.length ? [{where: `Semana ${plan.week}, ${day.toLowerCase()}`, shared}] : [];
+    });
+  });
+}
+
+export function sameDayCoverage(weeks, diet, option = '') {
+  return weeks.reduce((total, plan) => {
+    const morning = rowFor(plan, 0, diet)?.[1] ?? [];
+    const dinner = rowFor(plan, 1, diet)?.[1] ?? [];
+    return total + days.filter((_, i) => fruitFamilies(optionText(morning[i] ?? '', option)).length &&
+      fruitFamilies(optionText(dinner[i] ?? '', option)).length).length;
+  }, 0);
+}
+
+const readWeekOne = [
+  {meal: 0, diet: 'IRC não dialítico', values: ['Abacaxi', 'Melancia', 'Pera', 'Banana-maçã', 'Maçã', 'Melancia', 'Uva Rubi']},
+  {meal: 1, diet: 'Constipante', values: ['Banana', 'Goiaba', 'Maçã', 'Pera', 'Banana', 'Pera', 'Maçã']}
+];
+
+function annotatedPlan(plan) {
+  if (plan.week !== 1 || plan.source !== 'Primeira semana') return plan;
+  return {...plan, meals: plan.meals.map((rows, meal) => rows.map(row => {
+    const correction = readWeekOne.find(item => item.meal === meal && item.diet === row[0]);
+    return correction ? [row[0], correction.values, null] : row;
+  }))};
+}
+
+const rawPlans = fruitPlans.map(annotatedPlan);
+
+function assignDinner(morning, dinner, pool) {
+  const valid = (value, day) => !sharedFruit(morning[day] ?? '', value).length;
+  if (dinner.every(valid)) return dinner;
+  let best;
+  let lowest = Infinity;
+  const visit = (day, remaining, chosen, cost) => {
+    if (cost >= lowest) return;
+    if (day === days.length) {
+      lowest = cost;
+      best = chosen;
+      return;
+    }
+    if (!dinner[day]) {
+      visit(day + 1, remaining, [...chosen, ''], cost);
+      return;
+    }
+    for (const value of new Set(remaining)) {
+      if (!valid(value, day)) continue;
+      const index = remaining.indexOf(value);
+      visit(day + 1, remaining.toSpliced(index, 1), [...chosen, value],
+        cost + Number(value !== dinner[day]) * 4 + Number(Boolean(sharedFruit(chosen.at(-1) ?? '', value).length)));
+    }
+  };
+  visit(0, dinner.filter(Boolean), [], 0);
+  if (best) return best;
+
+  // A troca usa somente preparos de jantar registrados para a mesma dieta.
+  return dinner.reduce((assigned, value, day) => {
+    if (!value || valid(value, day)) return [...assigned, value];
+    const choices = pool.filter(offer => valid(offer, day) &&
+      formats.every(label => Boolean(optionText(offer, label)) === Boolean(optionText(value, label))));
+    const score = offer => (sharedFruit(assigned.at(-1) ?? '', offer).length + sharedFruit(offer, dinner[day + 1] ?? '').length) * 3 +
+      assigned.filter(previous => previous === offer).length + Number(!dinner.includes(offer));
+    choices.sort((a, b) => score(a) - score(b));
+    return [...assigned, choices[0] ?? ''];
+  }, []);
+}
+
+function revisePlan(plan) {
+  const dinner = plan.meals[1].map(row => {
+    const [diet, original] = row;
+    const breakfast = rowFor(plan, 0, diet);
+    if (!breakfast) return row;
+    const pool = [...new Set(rawPlans.flatMap(ref => ref.meals[1].filter(entry => entry[0] === diet && !entry[2])
+      .flatMap(entry => entry[1])).filter(Boolean))];
+    const revised = assignDinner(breakfast[1], original, pool);
+    if (revised === original) return row;
+    const pending = revised.some((value, day) => !value && original[day]);
+    return [diet, revised, pending ? 'Oferta a confirmar com o SND. A opção anterior repetia a fruta do desjejum.' : row[2]];
+  });
+  return {...plan, meals: [plan.meals[0], dinner]};
 }
 
 const coverage = plan => plan.meals.flat().filter(row => row[1].every(Boolean)).length;
 const signature = plan => JSON.stringify([plan.meals, plan.extra, plan.notes]);
 
-export const optionsByWeek = Array.from({length: 4}, (_, index) => fruitPlans.filter(plan => plan.week === index + 1)
+export const optionsByWeek = Array.from({length: 4}, (_, index) => rawPlans.filter(plan => plan.week === index + 1).map(revisePlan)
   .sort((a, b) => coverage(b) - coverage(a)));
 
 function distinctPlans(plans) {
@@ -109,7 +197,7 @@ function cycleScore(cycle) {
   const variety = metrics.reduce((sum, item) => sum + item.counts.length, 0);
   const concentration = metrics.reduce((sum, item) =>
     sum + item.counts.reduce((total, [, count]) => total + count ** 2, 0), 0);
-  return [adjacent, sameDayMatches(cycle, normal).length, short, -variety, concentration,
+  return [adjacent, short, -variety, concentration,
     -cycle.reduce((sum, plan) => sum + coverage(plan), 0)];
 }
 

@@ -78,7 +78,7 @@ export async function readSharedCycle(key, decode) {
   }
 }
 
-function collectCycles(current, getCycle) {
+async function collectCycles(current, getCycle) {
   const cycles = {};
   for (const [id, section] of Object.entries(sections)) {
     if (id === current) {
@@ -89,7 +89,14 @@ function collectCycles(current, getCycle) {
     try {
       const raw = localStorage.getItem(cycleKey(section.key)) ?? localStorage.getItem(section.key);
       const stored = JSON.parse(raw);
-      if (Array.isArray(stored)) cycles[id] = stored;
+      if (!Array.isArray(stored)) continue;
+      if (id === 'almoco') {
+        const {decodeMeals, reviseMeals} = await import('./generator.mjs?v=revisao-nutri-1');
+        const cycle = reviseMeals(decodeMeals(stored));
+        if (cycle) cycles[id] = cycle;
+      } else {
+        cycles[id] = stored;
+      }
     } catch {
       // Abas sem ciclo legível ficam fora do link.
     }
@@ -126,15 +133,16 @@ export function installSharing(section, getCycle) {
   button.addEventListener('click', async () => {
     copy.disabled = true;
     field.value = '';
-    const cycles = collectCycles(section, getCycle);
-    dialog.querySelector('#share-sections').textContent = 'Inclui ' +
-      Object.keys(cycles).map(id => sections[id].label).join(', ') + '.';
+    dialog.querySelector('#share-sections').textContent = '';
     feedback.textContent = 'Preparando o link…';
     dialog.showModal();
     try {
+      const cycles = await collectCycles(section, getCycle);
+      dialog.querySelector('#share-sections').textContent = 'Inclui ' +
+        Object.keys(cycles).map(id => sections[id].label).join(', ') + '.';
       if (!cycles[section]) throw Error('Ciclo indisponível');
       const url = new URL(location.href);
-      url.search = '?consulta=1&compartilhado=1';
+      url.search = '?consulta=1&compartilhado=2';
       url.hash = new URLSearchParams({ciclo: await makeToken(cycles)}).toString();
       field.value = url.href;
       feedback.textContent = 'Se o cardápio mudar, gere um novo link.';

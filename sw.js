@@ -1,4 +1,4 @@
-const CACHE = 'gerador-cardapio-eca012c76ac1';
+const CACHE = 'gerador-cardapio-06fb158498a6';
 const FILES = ["analysis.mjs", "app-daher.mjs", "armazenamento.mjs", "catalog.mjs", "compartilhar.mjs", "frutas-analise.mjs", "frutas-catalogo.mjs", "frutas.css", "frutas.html", "frutas.mjs", "generator.mjs", "index.html", "lanches-analise.mjs", "lanches-catalogo.mjs", "lanches.css", "lanches.html", "lanches.mjs", "molhos.mjs", "ods-daher.mjs", "offline.mjs", "preparacoes.mjs", "saladas-analise.mjs", "saladas-catalogo.mjs", "saladas.css", "saladas.html", "saladas.mjs", "styles-daher.css", "trava-edicao.css", "trava-edicao.mjs"];
 
 const BASE = new URL('./', self.registration.scope);
@@ -25,7 +25,10 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const response = await fetch(event.request);
+      const request = event.request.mode === 'navigate'
+        ? new Request(event.request, {cache: 'no-cache'})
+        : event.request;
+      const response = await fetch(request);
       if (response.ok) await cache.put(clean, response.clone());
       return response;
     } catch {

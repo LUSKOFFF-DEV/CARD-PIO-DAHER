@@ -1,11 +1,10 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=3';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=revisao-nutri-1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-3';
-import {generate, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=molhos-1';
+import {installEditingLock} from './trava-edicao.mjs?v=revisao-nutri-1';
+import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=revisao-nutri-1';
 import {menuToOds} from './ods-daher.mjs?v=molhos-1';
-import {normalizeMeal} from './preparacoes.mjs?v=molhos-1';
 import {sauceList, sauceNote, useLabel} from './molhos.mjs';
-import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=molhos-1';
+import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=revisao-nutri-1';
 
 const $ = selector => document.querySelector(selector);
 const legacyKey = 'cardapio-snd:ciclo:1';
@@ -13,13 +12,11 @@ const storageKey = cycleKey(legacyKey);
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const icon = name => `<i class="icon ${name}" aria-hidden="true"></i>`;
 
-function decodeMenu(saved) {
-  const cleaned = Array.isArray(saved) ? saved.map(normalizeMeal) : null;
+const shared = await readSharedCycle('almoco', saved => {
+  const cleaned = decodeMeals(saved);
   return validate(cleaned) ? cleaned : null;
-}
-
-const shared = await readSharedCycle('almoco', decodeMenu);
-let menu = shared?.cycle ?? readStoredCycle(legacyKey, decodeMenu) ?? generate();
+});
+let menu = shared?.cycle ?? reviseMeals(readStoredCycle(legacyKey, decodeMeals));
 let previous = null;
 let week = 0;
 let view = 'all';
@@ -312,7 +309,7 @@ function preparePrint() {
     ...Object.keys(mealNames).map(meal => weekTable(index, [meal], {print: true, filter: meal})),
     sauceTable(index, true)
   ].map(body => `<section class="print-week">
-    <h2>Cardápio SND · ${index + 1}ª semana</h2>
+    <h2>Cardápio SND · ${index + 1}ª semana · Revisão 07/12/2026</h2>
     ${body}
   </section>`)).join('');
 }
@@ -325,7 +322,7 @@ window.addEventListener('beforeprint', preparePrint);
 
 const canEdit = installEditingLock(shared);
 if (!shared && menu) {
-  saveInitialCycle(storageKey, menu);
+  save();
   installSharing('almoco', () => menu);
 }
 render();

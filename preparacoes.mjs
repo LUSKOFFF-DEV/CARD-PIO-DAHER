@@ -90,20 +90,53 @@ function removeSeparateSauce(text) {
     .trim();
 }
 
+const portions = {
+  dish: {
+    'Carne ao molho roti': 120,
+    'Filé de peito grelhado com tomate confit': 120,
+    'Sobrecoxa assada à moda do chef': 180,
+    'Sobrecoxa ao toque de especiarias': 180,
+    'Polpetone ao sugo': 120,
+    'Rocambole com queijo e requeijão cremoso': 150,
+    'Filé de peito ao molho de alho-poró': 120,
+    'Filé de peito grelhado ao vinagrete': 120
+  },
+  side: {
+    'Cenoura com ervilha': 80, 'Quiabo com milho': 60, 'Vagem com milho': 60,
+    'Quiabo refogado com cheiro verde': 60, 'Batata assada com azeite de ervas': 80, 'Chuchu com azeitonas pretas': 80
+  },
+  soup: {
+    'Sopa de grão-de-bico com batata': 100, 'Creme de batata com agrião': 100,
+    'Sopa de inhame e couve': 100, 'Creme de cenoura com laranja': 100
+  },
+  sub: {
+    'Filé de peito em iscas': 120, 'Filé de peito em cubos grelhado': 120, 'Patinho em iscas': 120,
+    'Patinho em iscas cozido': 120, 'Patinho em iscas grelhado': 120, 'Sobrecoxa assada': 180
+  }
+};
+
+function applyPortion(text, field) {
+  const recipe = text.replace(/ \d{2,3} g$/, '');
+  const grams = portions[field][recipe];
+  return grams ? `${recipe} ${grams} g` : text;
+}
+
 export function normalizeMeal(row) {
   const names = {...row};
   for (const field of ['side', 'soup', 'rice', 'beans']) {
-    if (typeof row[field] === 'string') names[field] = upperFirst(sentence(row[field]));
+    if (typeof row[field] !== 'string') continue;
+    const text = upperFirst(sentence(row[field]));
+    names[field] = portions[field] ? applyPortion(text, field) : text;
   }
   if (!row.dish || !row.cut) return names;
   names.cut = cutName(row);
-  names.dish = removeSeparateSauce(mainName(row, names.cut));
+  names.dish = applyPortion(removeSeparateSauce(mainName(row, names.cut)), 'dish');
   if (row.dishId === 'isca de carne acebolada (7), para 7c (molho sugo a parte)') {
     names.dishId = 'patinho em iscas acebolado para 7';
   }
   names.sub = sentence(row.sub).split(' / ').map(option =>
-    upperFirst(proteinName(option)
-      .replace(/^(patinho em (?:cubos|iscas)|filé de peito em (?:cubos|iscas)) (grelhad|cozid|acebolad)a\b/, '$1 $2o'))).join(' / ');
+    applyPortion(upperFirst(proteinName(option)
+      .replace(/^(patinho em (?:cubos|iscas)|filé de peito em (?:cubos|iscas)) (grelhad|cozid|acebolad)a\b/, '$1 $2o')), 'sub')).join(' / ');
   return names;
 }
 

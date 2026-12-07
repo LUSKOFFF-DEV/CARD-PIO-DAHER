@@ -1,6 +1,6 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=3';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=revisao-nutri-1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-3';
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=revisao-nutri-1';
 import {analyze, catalogFlags, days, defaultDiet, dietOptions, generate, readCycle, serializeCycle, weekEntries} from './lanches-analise.mjs?v=2';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=saladas-1';
 

@@ -1,7 +1,7 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=3';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=revisao-nutri-1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=compartilhar-3';
-import {analyze, createCycle, days, mealNames, menuRows, normal, optionsByWeek, replaceWeek, sameDayMatches} from './frutas-analise.mjs?v=4';
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=revisao-nutri-1';
+import {analyze, createCycle, days, mealNames, menuRows, normal, optionsByWeek, replaceWeek, sameDayCoverage, sameDayMatches} from './frutas-analise.mjs?v=revisao-nutri-1';
 import {fruitCycleToOds} from './ods-daher.mjs?v=frutas-2';
 
 const $ = selector => document.querySelector(selector);
@@ -130,7 +130,7 @@ function renderPrint() {
   const weeks = $('#print-period').value === 'week' ? [cycle[activeWeek]] : cycle;
   $('#fruit-print').innerHTML = weeks.flatMap(plan => sectionRows(plan, 'all').map(index => `
     <section class="fruit-print-page">
-      <h2>Cardápio de frutas · ${plan.week}ª semana</h2>
+      <h2>Cardápio de frutas · ${plan.week}ª semana · Revisão 07/12/2026</h2>
       ${renderMeal(mealNames[index], menuRows(plan, index), plan.notes[index] ?? [], everyDay, true)}
     </section>`)).join('');
 }
@@ -160,7 +160,8 @@ function renderAnalysis(preferred) {
   const total = weeks.length * days.length;
   const adjacent = repeats.filter(pair => pair.gap === 1);
   const nearby = repeats.filter(pair => pair.gap > 1);
-  const sameDay = meal === 2 || option ? [] : sameDayMatches(weeks, diet);
+  const sameDay = meal === 2 ? [] : sameDayMatches(weeks, diet, option);
+  const dayPairs = meal === 2 ? 0 : sameDayCoverage(weeks, diet, option);
   const pct = count => Math.round(count * 100 / offered);
   const formatPair = ({where, before, shared, gap}) =>
     `${before} → ${where} · ${shared.join(', ')} (${gap} ${gap === 1 ? 'dia' : 'dias'})`;
@@ -181,6 +182,7 @@ function renderAnalysis(preferred) {
       ${metric(offered ? counts.length : '—', `Tipos de fruta · ${offered} de ${total} dias com fruta`)}
       ${metric(comparisons.adjacent ? `${adjacent.length} de ${comparisons.adjacent}` : '—', 'Pares com repetição em dias seguidos')}
       ${metric(comparisons.nearby ? `${nearby.length} de ${comparisons.nearby}` : '—', 'Pares com repetição após 2 a 3 dias')}
+      ${meal !== 2 ? metric(dayPairs ? `${sameDay.length} de ${dayPairs}` : '—', 'Dias com a mesma fruta no desjejum e no jantar') : ''}
     </div>
     <div class="fruit-analysis-grid">
       <div>
@@ -201,7 +203,7 @@ function renderAnalysis(preferred) {
         ${details('Ver coincidências no café e no jantar', sameDay.map(({where, shared}) => `${where} · ${shared.join(', ')}`))}
         ${details('Ver dias sem oferta confirmada', missing.map(({where, reason}) => `${where} · ${reason}`))}
         ${details('Ver dias com preparo a conferir', prep)}
-        <p>A análise compara a mesma refeição e dieta, inclusive na virada da semana. Só compara datas com fruta identificada. Se o par tiver mais de uma fruta em comum, o par conta uma vez.</p>
+        <p>A comparação entre desjejum e jantar usa a mesma dieta e, nas papas, a mesma opção. Só entram dias com fruta identificada nos dois turnos. Os intervalos de 1 a 3 dias comparam a mesma refeição, inclusive na virada da semana.</p>
         ${hasOptions && !option ? '<p>Selecione a opção laxante ou constipante para acompanhar uma papa por vez.</p>' : ''}
       </section>
     </div>
