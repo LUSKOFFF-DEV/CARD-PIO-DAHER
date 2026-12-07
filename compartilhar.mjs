@@ -9,7 +9,7 @@ const sections = {
   saladas: {key: 'cardapio-snd:saladas:1', label: 'Saladas'},
   lanches: {key: 'cardapio-snd:lanche-da-tarde:1', label: 'Lanche da tarde'},
   dietetica: {key: 'cardapio-snd:dietetica:1', label: 'Dietética'},
-  desjejum: {key: 'cardapio-snd:desjejum:1', label: 'Desjejum'},
+  desjejum: {label: 'Desjejum'},
   medicos: {key: 'cardapio-snd:medicos:1', label: 'Médicos'},
 };
 const maxEncoded = 32000;
@@ -87,6 +87,10 @@ export async function readSharedCycle(key, decode) {
 async function collectCycles(current, getCycle) {
   const cycles = {};
   for (const [id, section] of Object.entries(sections)) {
+    if (id === 'desjejum') {
+      cycles[id] = [];
+      continue;
+    }
     if (id === current) {
       const active = getCycle();
       if (Array.isArray(active)) cycles[id] = active;
@@ -115,10 +119,6 @@ async function collectCycles(current, getCycle) {
     } catch {
       // Abas sem ciclo legível ficam fora do link.
     }
-  }
-  if (cycles.desjejum && !cycles.frutas) {
-    const {createCycle} = await import('./frutas-analise.mjs?v=revisao-nutri-1');
-    cycles.frutas = createCycle().map(plan => plan.source);
   }
   return cycles;
 }

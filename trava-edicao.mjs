@@ -20,9 +20,9 @@ export function installEditingLock(shared = null) {
       <button type="button" class="secondary" data-lock-toggle>Desbloquear edição</button>
     </div>`;
   const nav = document.querySelector('main .mode-switch');
-  const stickyToolbar = nav.closest('.fruit-toolbar');
+  const stickyToolbar = document.querySelector('main .fruit-toolbar');
   if (stickyToolbar) stickyToolbar.prepend(toolbar);
-  else nav.before(toolbar);
+  else nav?.before(toolbar);
 
   const status = toolbar.querySelector('.cardapio-lock-status');
   const toggle = toolbar.querySelector('[data-lock-toggle]');
@@ -64,7 +64,7 @@ export function installEditingLock(shared = null) {
       const destinations = {'': 'almoco', 'index.html': 'almoco', 'frutas.html': 'frutas', 'sucos.html': 'sucos', 'sobremesas.html': 'sobremesas', 'saladas.html': 'saladas', 'lanches.html': 'lanches', 'ceia.html': 'ceia', 'dietetica.html': 'dietetica', 'desjejum.html': 'desjejum', 'medicos.html': 'medicos'};
       const section = destinations[file];
       if (!section) continue;
-      if (shared && !shared.keys.includes(section)) {
+      if (shared && section !== 'desjejum' && !shared.keys.includes(section)) {
         link.hidden = true;
         continue;
       }

@@ -59,10 +59,10 @@ function sheet(menu, week) {
     <table:table-column table:style-name="DayCol" table:number-columns-repeated="7"/>${rows}</table:table>`;
 }
 
-function cellStyle(name, background, color, weight = 'normal', size = 10, extra = '', border = '0.45pt solid #d7d7dc', align = 'center') {
+function cellStyle(name, background, color, weight = 'normal', size = 10, extra = '', border = '0.45pt solid #d7d7dc', align = 'center', padding = '0.095cm') {
   return `<style:style style:name="${name}" style:family="table-cell">
     <style:table-cell-properties fo:background-color="${background}" fo:border="${border}"
-      fo:padding="0.095cm" fo:wrap-option="wrap" style:vertical-align="middle" ${extra}/>
+      fo:padding="${padding}" fo:wrap-option="wrap" style:vertical-align="middle" ${extra}/>
     <style:paragraph-properties fo:text-align="${align}"/>
     <style:text-properties fo:font-family="Arial" fo:font-size="${size}pt" fo:color="${color}" fo:font-weight="${weight}"/>
   </style:style>`;
@@ -208,20 +208,27 @@ export function weeklyTablesToOds(weeks, weekdays, heading) {
 }
 
 
-export function recipeWeeksToOds(weeks, heading, columns, notes, sheetNames = []) {
-  const widths = ['4.7cm','6.8cm','9.6cm','6.8cm'];
+export function recipeWeeksToOds(weeks, heading, columns, notes, sheetNames = [], widths = ['4.7cm','6.8cm','9.6cm','6.8cm'], compact = false) {
   const names = widths.map((_,index) => `RecipeCol${index}`);
+  const headerStyle = compact ? 'CompactHeader' : 'Header';
+  const textStyle = compact ? 'CompactText' : 'SauceText';
+  const nameStyle = compact ? 'CompactName' : 'SauceName';
   const sheets = weeks.map((items,index) => {
     const label = sheetNames[index] ?? `Semana ${index+1}`;
-    const body = row(mergedCell(`${heading} · ${label}`, 'Title', 4)) +
-      notes.map(note => row(mergedCell(note, 'SauceText', 4))).join('') +
-      '<table:table-header-rows>'+row(columns.map(name => cell(name, 'Header')).join(''))+'</table:table-header-rows>' +
-      items.map(values => row(values.map((value,i) => cell(value, i ? 'SauceText' : 'SauceName')).join(''))).join('');
+    const body = row(mergedCell(`${heading} · ${label}`, 'Title', columns.length)) +
+      notes.map(note => row(mergedCell(note, textStyle, columns.length))).join('') +
+      '<table:table-header-rows>'+row(columns.map(name => cell(name, headerStyle)).join(''))+'</table:table-header-rows>' +
+      items.map(values => row(values.map((value,i) => cell(value, i ? textStyle : nameStyle)).join(''))).join('');
     return `<table:table table:name="${label}" table:style-name="Week">
       ${names.map(name => `<table:table-column table:style-name="${name}"/>`).join('')}${body}</table:table>`;
   });
   const recipeStyles = widths.map((width,index) => `<style:style style:name="${names[index]}" style:family="table-column">
     <style:table-column-properties style:column-width="${width}"/>
   </style:style>`).join('');
-  return workbookToOds(sheets, recipeStyles);
+  const compactStyles = compact ? [
+    cellStyle('CompactHeader','#e8e8ec','#232328','bold',7.4,'',undefined,'center','0.027cm'),
+    cellStyle('CompactText','#ffffff','#232328','normal',7.15,'',undefined,'start','0.027cm'),
+    cellStyle('CompactName','#fff1f2','#73121b','bold',7.15,'',undefined,'start','0.027cm')
+  ].join('') : '';
+  return workbookToOds(sheets, recipeStyles+compactStyles);
 }

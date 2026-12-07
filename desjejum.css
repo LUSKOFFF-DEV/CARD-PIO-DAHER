@@ -1,17 +1,45 @@
-.periodo-table td, .periodo-table th { overflow-wrap: break-word; }
-.periodo-table .fruit-diet-col { width: 16%; }
-.medicos-table { min-width: 660px; }
+.breakfast-actions { padding: .55rem .8rem; justify-content: space-between; align-items: center; }
+.breakfast-actions label { display: flex; flex-wrap: wrap; align-items: center; font-weight: 650; gap: .5rem; }
+.breakfast-actions select { min-height: 38px; border: 1px solid var(--line); border-radius: 8px; padding-inline: .45rem; }
+.breakfast-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .29fr); align-items: start; gap: .85rem; }
+.breakfast-scroll { overflow-x: auto; }
+.breakfast-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.breakfast-table { min-width: 770px; }
+.breakfast-table tbody + tbody tr:first-child > * { border-top: 1px solid #c4c4c9; }
+.breakfast-table tbody th { color: var(--brand-dark); background: var(--brand-subtle); vertical-align: middle; }
+.breakfast-table th, .breakfast-table td { padding: 7px 8px; }
+.breakfast-sides { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.breakfast-sides h2 { margin: 0; padding: .75rem; background: var(--brand-soft); color: var(--brand-dark); font-size: .85rem; text-align: center; }
+.breakfast-reference { min-width: 0; }
+.breakfast-reference th, .breakfast-reference td { padding: 6px 8px; }
+.breakfast-reference td:last-child { text-align: center; white-space: nowrap; }
+.breakfast-footer { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; color: var(--muted); padding: .2rem .15rem .75rem; font-size: .78rem; }
+.medicos-table { min-width: 830px; }
 .medicos-table td:nth-child(3) { font-weight: 700; color: var(--brand-dark); }
-.montagem-table td { line-height: 1.55; }
-.periodo-chart div { grid-template-columns: minmax(120px, 1fr) minmax(28px, 1fr) auto; }
-.periodo-chart span:last-child { white-space: nowrap; }
 #periodo-status { z-index: 5; }
 #periodo-print { display: none; }
-@media (max-width: 600px) {
-  .fruit-toolbar .mode-switch { flex-wrap: wrap; width: 100%; }
-  .fruit-toolbar .mode-switch button { flex: 1 0 auto; }
+
+@media screen and (max-width:1100px) {
+  .breakfast-grid { grid-template-columns: minmax(0,1fr); }
 }
-@page periodo { size: A4 landscape; margin: 10mm; }
+@media screen and (max-width:700px) {
+  .breakfast-scroll { border: 0; box-shadow: none; background: transparent; }
+  .breakfast-table { min-width: 0; }
+  .breakfast-table, .breakfast-table tbody, .breakfast-table tr, .breakfast-table :is(th,td) { display: block; }
+  .breakfast-table thead, .breakfast-table colgroup { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .breakfast-table tbody { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; margin-bottom: .55rem; }
+  .breakfast-table tbody tr + tr { border-top: 1px solid #c4c4c9; padding-top: .2rem; }
+  .breakfast-table tbody + tbody tr:first-child > :is(td,th), .breakfast-table :is(th,td) { border: 0; }
+  .breakfast-table tbody th { padding: .6rem .7rem; }
+  .breakfast-table tbody td {
+    display: grid; grid-template-columns: minmax(90px, .9fr) minmax(0, 1.5fr);
+    gap: .5rem; padding: .26rem .65rem; font-size: .8rem;
+  }
+  .breakfast-table td::before { content: attr(data-label); font-weight: 650; color: var(--muted); }
+  .breakfast-table tbody tr:nth-child(even) td { background: #fff; }
+}
+
+@page periodo { size: A4 landscape; margin: 8mm; }
 @media print {
   body:has(#periodo-print) > :not(#periodo-print) { display: none !important; }
   body:has(#periodo-print) > #periodo-print {
@@ -20,10 +48,25 @@
     color: #151515;
     page: periodo;
   }
-  .fruit-print-page { break-inside: avoid-page; }
-  #periodo-print h2 { font-size: 14pt; margin: 0 0 2mm; }
-  #periodo-print .periodo-table { width: 100%; min-width: 0; font-size: 9pt; line-height: 1.18; }
-  #periodo-print .periodo-table :is(th,td) { padding: .65mm 1mm; vertical-align: middle; }
-  #periodo-print .montagem-table { font-size: 8.2pt; }
+  #periodo-print h2 { font-size: 13pt; margin: 0 0 1.6mm; }
+  #periodo-print .breakfast-grid { grid-template-columns: minmax(0,1fr) minmax(0,.26fr); gap: 1.6mm; }
+  #periodo-print .breakfast-scroll, #periodo-print .breakfast-sides { border: 0; box-shadow: none; overflow: visible; }
+  #periodo-print .breakfast-sides h2 { font-size: 8pt; padding: .55mm; margin: 0; }
+  #periodo-print :is(.breakfast-table,.breakfast-reference) { min-width: 0; font-size: 7.45pt; line-height: 1.06; }
+  #periodo-print :is(.breakfast-table,.breakfast-reference) :is(th,td) { padding: .29mm .6mm; vertical-align: middle; overflow-wrap: normal; }
+  #periodo-print .breakfast-table tbody { break-inside: avoid; }
+  #periodo-print .breakfast-footer { padding: 0; gap: 2.8mm; color: #151515; font-size: 7.45pt; }
+  #periodo-print .periodo-table { width: 100%; min-width: 0; font-size: 9.5pt; line-height: 1.18; }
+  #periodo-print .periodo-table :is(th,td) { padding: 1mm 1.3mm; vertical-align: middle; }
   #periodo-print .fruit-notes { padding: 2mm 0 0; font-size: 8.8pt; }
+}
+
+@media screen and (max-width:700px) {
+  .medicos-table { min-width: 0; }
+  .medicos-table, .medicos-table tbody, .medicos-table tr, .medicos-table :is(th,td) { display: block; }
+  .medicos-table thead, .medicos-table colgroup { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .medicos-table tbody tr + tr { border-top: 1px solid var(--line); }
+  .medicos-table tbody th { position: static !important; padding: .7rem .8rem; }
+  .medicos-table tbody td { display: grid; grid-template-columns: minmax(100px,.85fr) minmax(0,1.35fr); border: 0; gap: .5rem; }
+  .medicos-table td::before { content: attr(data-label); font-weight: 650; color: var(--muted); }
 }

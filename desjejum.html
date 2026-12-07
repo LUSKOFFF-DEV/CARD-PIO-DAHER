@@ -4,12 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Planejamento do desjejum com rodízio, montagem por dieta e receitas.">
+  <meta name="description" content="Cardápio padrão do desjejum por dieta, conforme a planilha.">
   <link rel="stylesheet" href="styles-daher.css?v=navegacao-1">
   <link rel="stylesheet" href="frutas.css?v=3">
-  <link rel="stylesheet" href="desjejum.css?v=1">
+  <link rel="stylesheet" href="desjejum.css?v=2">
   <link rel="stylesheet" href="trava-edicao.css?v=1">
-  <link rel="stylesheet" href="receitas-semana.css?v=1">
   <title>Cardápio do Desjejum • SND</title>
 </head>
 <body data-cardapio="desjejum">
@@ -37,61 +36,21 @@
         <h1>Cardápio do Desjejum</h1>
       </div>
     </section>
-    <div class="fruit-toolbar" aria-label="Navegação e troca do cardápio">
-      <div class="fruit-toolbar-row">
-        <nav class="mode-switch" aria-label="Visualização do Desjejum">
-          <button type="button" data-mode="menu" aria-controls="planner" aria-pressed="true">Cardápio</button>
-          <button type="button" data-mode="assembly" aria-controls="planner" aria-pressed="false">Montagem por dieta</button>
-          <button type="button" data-mode="recipes" aria-controls="planner" aria-pressed="false">Receitas</button>
-          <button type="button" data-mode="analysis" aria-controls="analysis" aria-pressed="false">Análise do ciclo</button>
-        </nav>
-        <div class="fruit-cycle-actions" id="cycle-actions">
-          <button class="secondary" id="undo" data-cardapio-edit type="button" disabled>Desfazer</button>
-          <button class="secondary" id="generate" data-cardapio-edit type="button">Gerar novo ciclo</button>
-        </div>
-      </div>
-      <div id="menu-controls">
-        <div class="fruit-toolbar-row">
-          <nav class="week-tabs" aria-label="Selecionar semana" id="weeks">
-            <button type="button" data-week="0" aria-current="true">Semana 1</button>
-            <button type="button" data-week="1">Semana 2</button>
-            <button type="button" data-week="2">Semana 3</button>
-            <button type="button" data-week="3">Semana 4</button>
-          </nav>
-          <button class="primary" id="replace-week" data-cardapio-edit type="button"><i class="icon refresh" aria-hidden="true"></i> Trocar esta semana</button>
-        </div>
-        <div class="fruit-controls" id="menu-filters">
-          <label>Dieta <select id="menu-diet"></select></label>
-          <label>Dia <select id="menu-day"></select></label>
-        </div>
-      </div>
-    </div>
-    <section class="planner" id="planner" aria-label="Desjejum por semana">
-      <div class="week-meta fruit-menu-header">
-        <h2 id="week-title"></h2>
+    <div class="fruit-toolbar">
+      <div class="fruit-toolbar-row breakfast-actions">
+        <label for="menu-diet">Dieta
+          <select id="menu-diet"><option value="">Todas as dietas</option></select>
+        </label>
         <div class="fruit-output">
-          <label class="fruit-sr-only" for="print-period">Período da impressão</label>
-          <select id="print-period">
-            <option value="all">Ciclo completo</option>
-            <option value="week">Semana atual</option>
-          </select>
           <button type="button" class="quiet" id="print"><i class="icon print" aria-hidden="true"></i> Imprimir</button>
           <button type="button" class="quiet" id="export"><i class="icon download" aria-hidden="true"></i> Baixar ODS</button>
         </div>
       </div>
-      <div id="periodo-menu"></div>
-    </section>
-    <section class="planner" id="analysis" aria-labelledby="analysis-title" hidden>
-      <div class="analysis-header">
-        <div><h2 id="analysis-title">Análise do Desjejum</h2><p>Confira a variedade de preparos, as repetições e a frequência dos ingredientes.</p></div>
-      </div>
-      <div id="periodo-analysis"></div>
-    </section>
-
-    <p class="toast" id="periodo-status" role="status" hidden></p>
+    </div>
+    <section id="periodo-menu" aria-label="Cardápio padrão do desjejum"></section>
   </main>
   <div id="periodo-print"></div>
-  <script type="module" src="desjejum.mjs?v=1"></script>
+  <script type="module" src="desjejum.mjs?v=2"></script>
   <script type="module" src="offline.mjs"></script>
 </body>
 </html>
