@@ -95,6 +95,15 @@ async function collectCycles(current, getCycle) {
         const {decodeMeals, reviseMeals} = await import('./generator.mjs?v=revisao-nutri-1');
         const cycle = reviseMeals(decodeMeals(stored));
         if (cycle) cycles[id] = cycle;
+      } else if (id === 'sucos') {
+        const {decodeJuice, decodeFruitSources, createJuiceCycle, encodeJuice} = await import('./sucos-analise.mjs?v=simples-1');
+        let cycle = decodeJuice(stored);
+        if (!cycle) {
+          const fruit = decodeFruitSources(cycles.frutas) ??
+            (await import('./frutas-analise.mjs?v=revisao-nutri-1')).createCycle();
+          cycle = createJuiceCycle(fruit);
+        }
+        if (cycle) cycles[id] = encodeJuice(cycle);
       } else {
         cycles[id] = stored;
       }
@@ -143,7 +152,7 @@ export function installSharing(section, getCycle) {
         Object.keys(cycles).map(id => sections[id].label).join(', ') + '.';
       if (!cycles[section]) throw Error('Ciclo indisponível');
       const url = new URL(location.href);
-      url.search = '?consulta=1&compartilhado=3';
+      url.search = '?consulta=1&compartilhado=4';
       url.hash = new URLSearchParams({ciclo: await makeToken(cycles)}).toString();
       field.value = url.href;
       feedback.textContent = 'Se o cardápio mudar, gere um novo link.';

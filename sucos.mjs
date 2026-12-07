@@ -1,12 +1,12 @@
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=sucos-1';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=sucos-1';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=sucos-simples-1';
+import {installEditingLock} from './trava-edicao.mjs?v=sucos-simples-1';
 import {createCycle as defaultFruitCycle} from './frutas-analise.mjs?v=revisao-nutri-1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
 import {
   auditJuices, createJuiceCycle, days, decodeFruitSources, decodeJuice, diets, encodeJuice, formatDay, periods,
-  replaceJuiceWeek, rows
-} from './sucos-analise.mjs?v=1';
+  replaceJuiceWeek, rows, weeklyMixLimit
+} from './sucos-analise.mjs?v=simples-1';
 
 const $ = selector => document.querySelector(selector);
 const key = 'cardapio-snd:sucos:1';
@@ -24,7 +24,8 @@ function fruitReference() {
   return shared ? fruitBaseline : readStoredCycle(fruitKey, decodeFruitSources) ?? fruitBaseline;
 }
 
-let cycle = shared?.cycle ?? readStoredCycle(key, decodeJuice) ?? createJuiceCycle(fruitReference());
+const savedCycle = shared ? null : readStoredCycle(key, decodeJuice);
+let cycle = shared?.cycle ?? savedCycle ?? createJuiceCycle(fruitReference());
 let week = 0;
 let previous = null;
 let analyzing = false;
@@ -47,8 +48,8 @@ function saveCycle() {
   }
 }
 
-const serving = item => item.ml ? `${item.ml} mL` : '';
-const itemLabel = item => [item.name, serving(item)].filter(Boolean).join('\n');
+const serving = item => `${item.ml} mL`;
+const itemLabel = item => `${item.name}\n${serving(item)}`;
 
 function offerRows(period, track, week, visibleDays) {
   return rows.map((row, index) => ({...row, index}))
@@ -60,7 +61,7 @@ const columnHeader = indices => `<thead><tr><th scope="col">Dieta ou opção</th
   `<th scope="col">${days[day]}</th>`).join('')}</tr></thead>`;
 const tableColumns = count => `<colgroup><col class="fruit-diet-col"><col span="${count}"></colgroup>`;
 const markupRows = data => data.map(row => `<tr><th scope="row">${escape(row.label)}</th>
-  ${row.offers.map(item => `<td>${escape(item.name)}${serving(item) ? `<span class="juice-serving">${serving(item)}</span>` : ''}</td>`).join('')}</tr>`).join('');
+  ${row.offers.map(item => `<td>${escape(item.name)}<span class="juice-serving">${serving(item)}</span></td>`).join('')}</tr>`).join('');
 
 function renderMenu() {
   $('#week-title').textContent = `Semana ${week + 1}`;
@@ -145,6 +146,8 @@ function renderAnalysis() {
       <section class="fruit-report"><h3>Pontos para revisar</h3>
         <p>O mesmo ingrediente conta mesmo quando aparece em dois preparos diferentes. No mesmo dia, a comparação é entre refeições da mesma dieta ou opção. Em dias seguidos, compara-se também a mesma refeição.</p>
         <p><strong>${audit.short.length} de ${audit.shortCompared}</strong> pares com repetição após 2 a 3 dias.</p>
+        ${audit.juices ? `<p><strong>${audit.juices - audit.mixes} de ${audit.juices} ofertas de suco são de sabor simples.</strong>
+          O ciclo permite até ${weeklyMixLimit} misturas por semana na mesma refeição e dieta.</p>` : ''}
         ${detail('Ver repetições no mesmo dia', audit.sameDay.map(describe))}
         ${detail('Ver repetições em dias seguidos', audit.adjacent.map(describe))}
         ${detail('Ver repetições após 2 a 3 dias', audit.short.map(describe))}
@@ -247,7 +250,7 @@ if (!cycle) {
     if (analyzing && event.key === cycleKey(fruitKey)) renderAnalysis();
   });
   if (!shared) {
-    saveInitialCycle(cycleKey(key), encodeJuice(cycle));
+    if (!savedCycle) saveCycle();
     installSharing('sucos', () => encodeJuice(cycle));
   }
   renderMenu();

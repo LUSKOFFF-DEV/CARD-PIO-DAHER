@@ -69,7 +69,7 @@ export function installEditingLock(shared = null) {
         continue;
       }
       if (shared) {
-        url.searchParams.set('compartilhado', '3');
+        url.searchParams.set('compartilhado', '4');
         url.hash = new URLSearchParams({ciclo: shared.token}).toString();
       }
       url.searchParams.set(presentationParam, '1');

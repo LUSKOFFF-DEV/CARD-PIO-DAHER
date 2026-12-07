@@ -315,26 +315,6 @@ export const juiceCatalog = [
         "option",
         [
           [
-            "Kiwi cortado",
-            200
-          ],
-          [
-            "Mamão cortado",
-            200
-          ],
-          [
-            "Manga cortada",
-            200
-          ],
-          [
-            "Morango cortado",
-            200
-          ],
-          [
-            "Pera cortada",
-            200
-          ],
-          [
             "Suco de caju",
             200
           ],
@@ -352,10 +332,6 @@ export const juiceCatalog = [
           ],
           [
             "Suco de maracujá / água de coco",
-            200
-          ],
-          [
-            "Uva Thompson cortada",
             200
           ]
         ]

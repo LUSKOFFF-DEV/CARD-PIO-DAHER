@@ -1,4 +1,4 @@
-import {juiceCatalog} from './sucos-catalogo.mjs?v=1';
+import {juiceCatalog} from './sucos-catalogo.mjs?v=simples-1';
 import {days, fruitFamilies, menuRows, optionsByWeek} from './frutas-analise.mjs?v=revisao-nutri-1';
 
 export {days};
@@ -7,6 +7,8 @@ const labels = {
 };
 const mealNames = juiceCatalog.map(meal => meal.name);
 const dayCount = 28;
+export const weeklyMixLimit = 2;
+const isJuice = name => name.startsWith('Suco de ');
 const flat = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const collator = new Intl.Collator('pt-BR');
 const knownBases = [
@@ -32,9 +34,12 @@ function basesFor(name) {
 export const rows = juiceCatalog.flatMap(({name: meal, volume, rows: mealRows}, period) =>
   mealRows.map(([track, choices]) => ({
     meal, period, track, label: track === 'vit' ? (period === 0 ? 'Vitamina · líquida-pastosa' : 'Vitamina · líquida / líquida-pastosa') : labels[track],
-    options: choices.filter(([name]) => !/frutas vermelhas/i.test(name)).map(([name, documented]) => {
-      const ml = / cortad[oa]$/.test(name) ? null : documented ?? volume;
-      return {name, ml, key: name, bases: basesFor(name), id: `${name}|${ml ?? ''}`};
+    options: choices.filter(([name]) => !/frutas vermelhas/i.test(name) &&
+      (track !== 'option' || isJuice(name) || name === 'Água de coco')).map(([name, documented]) => {
+      const ml = documented ?? volume;
+      const juice = isJuice(name);
+      const mixed = juice && basesFor(name.split(' / ')[0]).length > 1;
+      return {name, ml, key: name, bases: basesFor(name), juice, mixed, id: `${name}|${ml}`};
     })
   })));
 export const periods = mealNames;
@@ -51,14 +56,19 @@ export function decodeJuice(snapshot) {
   const cycle = snapshot.map((row, i) => Array.isArray(row) && row.length === dayCount ?
     row.map(id => typeof id === 'string' && byId[i].get(id)) : []);
   if (cycle.some(row => row.length !== dayCount || !row.every(Boolean))) return null;
+  if (cycle.some(row => [0, 7, 14, 21].some(start =>
+    row.slice(start, start + 7).filter(item => item.mixed).length > weeklyMixLimit))) return null;
   for (const group of groups) {
     for (let day = 0; day < dayCount; day++) {
       const seen = [];
+      let mixed = false;
       for (const index of group) {
         const row = cycle[index];
-        if (intersection(row[day].bases, seen).length ||
-            intersection(row[day].bases, row[shift(day, -1)].bases).length) return null;
-        seen.push(...row[day].bases);
+        const item = row[day];
+        if ((item.mixed && mixed) || intersection(item.bases, seen).length ||
+            intersection(item.bases, row[shift(day, -1)].bases).length) return null;
+        mixed ||= item.mixed;
+        seen.push(...item.bases);
       }
     }
   }
@@ -84,7 +94,8 @@ export function fruitByDiet(plans = []) {
   }));
 }
 
-function addCounts(target, item, delta) {
+function addCounts(target, item, day, delta) {
+  if (item.mixed) target.mixes[Math.floor(day / 7)] += delta;
   target.recipes.set(item.key, (target.recipes.get(item.key) ?? 0) + delta);
   for (const base of item.bases) target.bases.set(base, (target.bases.get(base) ?? 0) + delta);
 }
@@ -92,8 +103,8 @@ function addCounts(target, item, delta) {
 function fillTrack(cycle, group, first, last, fruit, requireFruitRotation, rng) {
   const length = last - first;
   const stats = group.map(index => {
-    const counts = {recipes: new Map(), bases: new Map()};
-    cycle[index].forEach(item => { if (item) addCounts(counts, item, 1); });
+    const counts = {recipes: new Map(), bases: new Map(), mixes: [0, 0, 0, 0]};
+    cycle[index].forEach((item, day) => { if (item) addCounts(counts, item, day, 1); });
     return counts;
   });
   let remaining = 6500;
@@ -105,30 +116,30 @@ function fillTrack(cycle, group, first, last, fruit, requireFruitRotation, rng) 
       const before = row[shift(day, -1)]?.bases ?? [];
       const after = row[shift(day, 1)]?.bases ?? [];
       const recently = [-2, -3, 2, 3].flatMap(gap => row[shift(day, gap)]?.bases ?? []);
-      const {recipes, bases} = stats[local];
+      const {recipes, bases, mixes} = stats[local];
       return {index, local, options: rows[index].options
-        .filter(item => !intersection(item.bases, before).length && !intersection(item.bases, after).length &&
+        .filter(item => (!item.mixed || mixes[Math.floor(day / 7)] < weeklyMixLimit) && !intersection(item.bases, before).length && !intersection(item.bases, after).length &&
           (!requireFruitRotation || !intersection(item.bases, fruit?.[day] ?? []).length))
         .map(item => {
           const repeated = intersection(item.bases, recently).length;
           const fruitOverlap = intersection(item.bases, fruit?.[day] ?? []).length;
           const frequency = item.bases.reduce((sum, base) => sum + (bases.get(base) ?? 0), 0);
           const score = fruitOverlap * 60 + repeated * 12 + (recipes.get(item.key) ?? 0) * 6 +
-            frequency / item.bases.length * 2 + rng() * (length === 7 ? 7 : 5);
+            frequency / item.bases.length * 2 + Number(item.mixed) * 34 + rng() * (length === 7 ? 7 : 5);
           return {item, score};
         }).sort((a, b) => a.score - b.score)};
     }).sort((a, b) => a.options.length - b.options.length);
-    const placeInDay = (position, seen) => {
+    const placeInDay = (position, seen, mixed = false) => {
       if (remaining < 0) return false;
       if (position === menu.length) return place(day + 1);
       const {index, local, options} = menu[position];
       for (const {item} of options) {
-        if (intersection(item.bases, seen).length) continue;
+        if ((mixed && item.mixed) || intersection(item.bases, seen).length) continue;
         cycle[index][day] = item;
-        addCounts(stats[local], item, 1);
-        if (placeInDay(position + 1, [...seen, ...item.bases])) return true;
+        addCounts(stats[local], item, day, 1);
+        if (placeInDay(position + 1, [...seen, ...item.bases], mixed || item.mixed)) return true;
         cycle[index][day] = null;
-        addCounts(stats[local], item, -1);
+        addCounts(stats[local], item, day, -1);
         if (--remaining < 0) return false;
       }
       return false;
@@ -158,7 +169,7 @@ function generate(reference, previous, week, rng) {
     if (!groups.every(group => fillTrack(cycle, group, start, end, fruit[rows[group[0]].track], attempt < 7, rng))) continue;
     if (previous && cycle.every((row, i) => row.every((item, day) => item.id === previous[i][day].id))) continue;
     const audit = auditJuices(cycle, 'all', 'all', null, reference);
-    const score = audit.crossFruit.length * 1000 + audit.short.length * 12 +
+    const score = audit.crossFruit.length * 1000 + audit.mixes * 30 + audit.short.length * 12 +
       audit.rows.reduce((sum, row) => sum + row.counts.reduce((n, item) => n + item.count ** 2, 0), 0);
     if (score < bestScore) {
       best = cycle;
@@ -191,6 +202,8 @@ export function auditJuices(cycle, track = 'all', period = 'all', week = null, r
   const crossFruit = [];
   const checkedCross = new Set();
   const fruit = fruitByDiet(reference);
+  let juices = 0;
+  let mixes = 0;
   let sameDayCompared = 0;
   let adjacentCompared = 0;
   let shortCompared = 0;
@@ -199,6 +212,8 @@ export function auditJuices(cycle, track = 'all', period = 'all', week = null, r
     const counts = new Map();
     for (const day of window) {
       const item = items[day];
+      if (item.juice) juices++;
+      if (item.mixed) mixes++;
       counts.set(item.key, (counts.get(item.key) ?? 0) + 1);
       recipeCounts.set(item.key, (recipeCounts.get(item.key) ?? 0) + 1);
       for (const base of item.bases) baseCounts.set(base, (baseCounts.get(base) ?? 0) + 1);
@@ -226,5 +241,5 @@ export function auditJuices(cycle, track = 'all', period = 'all', week = null, r
     return {...row, counts: sortedCounts(counts)};
   });
   return {rows: byRow, servings: selected.length * window.length, counts: sortedCounts(recipeCounts), bases: sortedCounts(baseCounts),
-    adjacent, short, sameDay, crossFruit, checkedCross: checkedCross.size, sameDayCompared, adjacentCompared, shortCompared};
+    juices, mixes, adjacent, short, sameDay, crossFruit, checkedCross: checkedCross.size, sameDayCompared, adjacentCompared, shortCompared};
 }
