@@ -6,7 +6,7 @@ import {downloadRecipes,recipeMenu,recipePrint,weeklyRecipes} from './receitas-s
 import {dieteticaRecipe} from './receitas-dietetica.mjs';
 import {
   analysisGroups,days,decodeCycle,encodeCycle,fixedRows,makeCycle,menuRows,menuSections,offer,recipeRows,reviewCycle
-} from './dietetica-analise.mjs';
+} from './dietetica-analise.mjs?v=2';
 
 const $ = selector => document.querySelector(selector);
 const key = 'cardapio-snd:dietetica:1';

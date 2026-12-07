@@ -187,7 +187,7 @@ function balanceSoups(group, cycle, daysToFill, random) {
     const occurrence = ingredient => meals.filter(item=>item.families.includes(ingredient)).length;
     const sameDay = common.reduce((sum,name)=>{
       const count = occurrence(name);
-      return sum+(count ? 5+count : 0);
+      return sum+(count ? 10+count : 0);
     },0);
     const consecutive = meals.reduce((sum,item,slot)=>
       sum+item.families.filter(name=>values[slot][dayAt(day,-1)].families.includes(name)).length,0);
@@ -197,7 +197,7 @@ function balanceSoups(group, cycle, daysToFill, random) {
     values.every((row,index)=>index===slot||group.mix(row[day],values[slot][day]));
   const pick = list => list[Math.floor(random()*list.length)];
   const recurrenceCost = row => 3*(row.length-new Set(row.map(idFor)).size);
-  for (let attempt=0; attempt<daysToFill.length*24; attempt++) {
+  for (let attempt=0; attempt<daysToFill.length*180; attempt++) {
     const slot = Math.floor(random()*values.length);
     const row = values[slot];
     const day = pick(daysToFill);
