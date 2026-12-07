@@ -116,7 +116,7 @@ async function collectCycles(current, getCycle) {
       // Abas sem ciclo legível ficam fora do link.
     }
   }
-  if (current === 'desjejum' && !cycles.frutas) {
+  if (cycles.desjejum && !cycles.frutas) {
     const {createCycle} = await import('./frutas-analise.mjs?v=revisao-nutri-1');
     cycles.frutas = createCycle().map(plan => plan.source);
   }
