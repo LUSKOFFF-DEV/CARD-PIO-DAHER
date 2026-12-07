@@ -23,23 +23,59 @@
   .breakfast-grid { grid-template-columns: minmax(0,1fr); }
 }
 @media screen and (max-width:700px) {
-  .breakfast-scroll { border: 0; box-shadow: none; background: transparent; }
-  .breakfast-table { min-width: 0; }
-  .breakfast-table, .breakfast-table tbody, .breakfast-table tr, .breakfast-table :is(th,td) { display: block; }
-  .breakfast-table thead, .breakfast-table colgroup { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .breakfast-table tbody { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; margin-bottom: .55rem; }
-  .breakfast-table tbody tr + tr { border-top: 1px solid #c4c4c9; padding-top: .2rem; }
-  .breakfast-table tbody + tbody tr:first-child > :is(td,th), .breakfast-table :is(th,td) { border: 0; }
-  .breakfast-table tbody th { padding: .6rem .7rem; }
-  .breakfast-table tbody td {
+  #periodo-menu .breakfast-scroll { border: 0; box-shadow: none; background: transparent; }
+  #periodo-menu .breakfast-table { min-width: 0; }
+  #periodo-menu .breakfast-table, #periodo-menu .breakfast-table tbody, #periodo-menu .breakfast-table tr, #periodo-menu .breakfast-table :is(th,td) { display: block; }
+  #periodo-menu .breakfast-table thead, #periodo-menu .breakfast-table colgroup { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #periodo-menu .breakfast-table tbody { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; margin-bottom: .55rem; }
+  #periodo-menu .breakfast-table tbody tr + tr { border-top: 1px solid #c4c4c9; padding-top: .2rem; }
+  #periodo-menu .breakfast-table tbody + tbody tr:first-child > :is(td,th), #periodo-menu .breakfast-table :is(th,td) { border: 0; }
+  #periodo-menu .breakfast-table tbody th { padding: .6rem .7rem; }
+  #periodo-menu .breakfast-table tbody td {
     display: grid; grid-template-columns: minmax(90px, .9fr) minmax(0, 1.5fr);
     gap: .5rem; padding: .26rem .65rem; font-size: .8rem;
   }
-  .breakfast-table td::before { content: attr(data-label); font-weight: 650; color: var(--muted); }
-  .breakfast-table tbody tr:nth-child(even) td { background: #fff; }
+  #periodo-menu .breakfast-table td::before { content: attr(data-label); font-weight: 650; color: var(--muted); }
+  #periodo-menu .breakfast-table tbody tr:nth-child(even) td { background: #fff; }
 }
 
 @page periodo { size: A4 landscape; margin: 8mm; }
+@page desjejum-a4 { size: A4 portrait; margin: 8mm; }
+
+#periodo-print.breakfast-measuring {
+  position: absolute;
+  inset: 0 auto auto -10000px;
+  display: block !important;
+  visibility: hidden;
+  width: 194mm;
+  height: 279mm;
+}
+#periodo-print .breakfast-print {
+  width: 193.8mm;
+  margin: 0 auto;
+  font-family: Arial, sans-serif;
+  color: #151515;
+  zoom: var(--breakfast-print-scale, 1);
+}
+#periodo-print .breakfast-print > h2 { font-size: 13pt; line-height: 1.1; margin: 0 0 1.5mm; }
+#periodo-print .breakfast-print .breakfast-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5mm; }
+#periodo-print .breakfast-print :is(.breakfast-scroll,.breakfast-sides) { border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+#periodo-print .breakfast-print .breakfast-sides {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7mm 1.2mm; align-items: start;
+}
+#periodo-print .breakfast-print .breakfast-sides h2 {
+  grid-column: 1 / -1; font-size: 8pt; line-height: 1.1; padding: .45mm; margin: 0;
+}
+#periodo-print .breakfast-print :is(.breakfast-table,.breakfast-reference) {
+  width: 100%; min-width: 0; font-size: 7.5pt; line-height: 1.06; border-collapse: collapse;
+}
+#periodo-print .breakfast-print :is(th,td) {
+  border: .17mm solid #777 !important; padding: .18mm .65mm; vertical-align: middle; overflow-wrap: anywhere;
+}
+#periodo-print .breakfast-print thead th { border-bottom: .24mm solid #555 !important; }
+#periodo-print .breakfast-print .breakfast-table tbody { break-inside: avoid; }
+#periodo-print .breakfast-print .breakfast-footer { padding: 0; gap: 2.8mm; color: #151515; font-size: 7.2pt; }
+
 @media print {
   body:has(#periodo-print) > :not(#periodo-print) { display: none !important; }
   body:has(#periodo-print) > #periodo-print {
@@ -48,14 +84,8 @@
     color: #151515;
     page: periodo;
   }
+  body[data-cardapio="desjejum"], body[data-cardapio="desjejum"] > #periodo-print { page: desjejum-a4; }
   #periodo-print h2 { font-size: 13pt; margin: 0 0 1.6mm; }
-  #periodo-print .breakfast-grid { grid-template-columns: minmax(0,1fr) minmax(0,.26fr); gap: 1.6mm; }
-  #periodo-print .breakfast-scroll, #periodo-print .breakfast-sides { border: 0; box-shadow: none; overflow: visible; }
-  #periodo-print .breakfast-sides h2 { font-size: 8pt; padding: .55mm; margin: 0; }
-  #periodo-print :is(.breakfast-table,.breakfast-reference) { min-width: 0; font-size: 7.45pt; line-height: 1.06; }
-  #periodo-print :is(.breakfast-table,.breakfast-reference) :is(th,td) { padding: .29mm .6mm; vertical-align: middle; overflow-wrap: normal; }
-  #periodo-print .breakfast-table tbody { break-inside: avoid; }
-  #periodo-print .breakfast-footer { padding: 0; gap: 2.8mm; color: #151515; font-size: 7.45pt; }
   #periodo-print .periodo-table { width: 100%; min-width: 0; font-size: 9.5pt; line-height: 1.18; }
   #periodo-print .periodo-table :is(th,td) { padding: 1mm 1.3mm; vertical-align: middle; }
   #periodo-print .fruit-notes { padding: 2mm 0 0; font-size: 8.8pt; }

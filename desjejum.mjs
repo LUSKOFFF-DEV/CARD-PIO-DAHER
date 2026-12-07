@@ -1,7 +1,7 @@
 import {breakfast} from './desjejum-dados.mjs?v=2';
 import {readSharedCycle} from './compartilhar.mjs?v=desjejum-padrao-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-padrao-1';
-import {recipeWeeksToOds} from './ods-daher.mjs?v=desjejum-padrao-2';
+import {recipeWeeksToOds} from './ods-daher.mjs?v=desjejum-vertical-1';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -52,11 +52,21 @@ function render() {
   $('#periodo-menu').innerHTML = layout(selected.value ? [selected.value] : [...groups.keys()]);
 }
 function print() {
-  printed.innerHTML = `<section class="fruit-print-page"><h2>${escape(breakfast.title)}</h2>${layout([...groups.keys()])}</section>`;
+  printed.innerHTML = `<section class="breakfast-print"><h2>${escape(breakfast.title)}</h2>${layout([...groups.keys()])}</section>`;
+  const sheet = printed.firstElementChild;
+  printed.classList.add('breakfast-measuring');
+  try {
+    const availableHeight = printed.clientHeight - 1;
+    const height = sheet.getBoundingClientRect().height;
+    const scale = Math.min(1, availableHeight / height);
+    if (scale > 0 && scale < 1) sheet.style.setProperty('--breakfast-print-scale', String(scale));
+  } finally {
+    printed.classList.remove('breakfast-measuring');
+  }
 }
 function download() {
-  const widths = ['3.2cm','3.45cm','5cm','3cm','3.7cm','3.3cm','4.8cm','1.65cm'];
-  const blob = recipeWeeksToOds([breakfast.rows],breakfast.title,breakfast.columns,[breakfast.footer.join(' · ')],['Desjejum'],widths,true);
+  const widths = ['2.35cm','2.55cm','3.65cm','2.25cm','2.45cm','2.35cm','2.85cm','1.1cm'];
+  const blob = recipeWeeksToOds([breakfast.rows],breakfast.title,breakfast.columns,[breakfast.footer.join(' · ')],['Desjejum'],widths,true,'portrait');
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href=url;

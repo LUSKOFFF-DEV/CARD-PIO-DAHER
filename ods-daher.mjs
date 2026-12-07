@@ -208,7 +208,7 @@ export function weeklyTablesToOds(weeks, weekdays, heading) {
 }
 
 
-export function recipeWeeksToOds(weeks, heading, columns, notes, sheetNames = [], widths = ['4.7cm','6.8cm','9.6cm','6.8cm'], compact = false) {
+export function recipeWeeksToOds(weeks, heading, columns, notes, sheetNames = [], widths = ['4.7cm','6.8cm','9.6cm','6.8cm'], compact = false, orientation = 'landscape') {
   const names = widths.map((_,index) => `RecipeCol${index}`);
   const headerStyle = compact ? 'CompactHeader' : 'Header';
   const textStyle = compact ? 'CompactText' : 'SauceText';
@@ -230,8 +230,10 @@ export function recipeWeeksToOds(weeks, heading, columns, notes, sheetNames = []
     cellStyle('CompactText','#ffffff','#232328','normal',7.15,'',undefined,'start','0.027cm'),
     cellStyle('CompactName','#fff1f2','#73121b','bold',7.15,'',undefined,'start','0.027cm')
   ].join('') : '';
-  const pageStyles = compact
-    ? printStyles.replace('style:print-orientation="landscape"', 'style:print-orientation="landscape" style:scale-to-pages="1"')
-    : printStyles;
+  const layout = orientation === 'portrait' ? printStyles.replace(
+    'fo:page-width="29.7cm" fo:page-height="21cm" style:print-orientation="landscape"',
+    'fo:page-width="21cm" fo:page-height="29.7cm" style:print-orientation="portrait"'
+  ) : printStyles;
+  const pageStyles = compact ? layout.replace('fo:margin="0.7cm"', 'fo:margin="0.7cm" style:scale-to-pages="1"') : layout;
   return workbookToOds(sheets, recipeStyles+compactStyles, pageStyles);
 }
