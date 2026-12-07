@@ -90,7 +90,6 @@ for (const name of groups.keys()) {
   selected.append(option);
 }
 selected.addEventListener('change',render);
-$('#print').addEventListener('click',()=>{print();window.print();});
 window.addEventListener('beforeprint',print);
 $('#export').addEventListener('click',download);
 render();

@@ -7,7 +7,7 @@
   <meta name="description" content="Cardápio padrão do desjejum por dieta, conforme a planilha.">
   <link rel="stylesheet" href="styles-daher.css?v=navegacao-1">
   <link rel="stylesheet" href="frutas.css?v=3">
-  <link rel="stylesheet" href="desjejum.css?v=4">
+  <link rel="stylesheet" href="desjejum.css?v=5">
   <link rel="stylesheet" href="trava-edicao.css?v=1">
   <title>Cardápio do Desjejum • SND</title>
 </head>
@@ -42,7 +42,7 @@
           <select id="menu-diet"><option value="">Todas as dietas</option></select>
         </label>
         <div class="fruit-output">
-          <button type="button" class="quiet" id="print"><i class="icon print" aria-hidden="true"></i> Imprimir</button>
+          <a class="quiet breakfast-print-link" id="print" href="desjejum-impressao.pdf" target="_blank" rel="noopener"><i class="icon print" aria-hidden="true"></i> Imprimir PDF</a>
           <button type="button" class="quiet" id="export"><i class="icon download" aria-hidden="true"></i> Baixar ODS</button>
         </div>
       </div>
@@ -50,7 +50,7 @@
     <section id="periodo-menu" aria-label="Cardápio padrão do desjejum"></section>
   </main>
   <div id="periodo-print"></div>
-  <script type="module" src="desjejum.mjs?v=5"></script>
+  <script type="module" src="desjejum.mjs?v=6"></script>
   <script type="module" src="offline.mjs"></script>
 </body>
 </html>

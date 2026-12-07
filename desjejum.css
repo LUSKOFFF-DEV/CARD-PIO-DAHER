@@ -1,4 +1,5 @@
 .breakfast-actions { padding: .55rem .8rem; justify-content: space-between; align-items: center; }
+.breakfast-print-link { text-decoration: none; }
 .breakfast-actions label { display: flex; flex-wrap: wrap; align-items: center; font-weight: 650; gap: .5rem; }
 .breakfast-actions select { min-height: 38px; border: 1px solid var(--line); border-radius: 8px; padding-inline: .45rem; }
 .breakfast-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .29fr); align-items: start; gap: .85rem; }
@@ -48,10 +49,10 @@
   display: block !important;
   visibility: hidden;
   width: 194mm;
-  height: 279mm;
+  height: 186mm;
 }
 #periodo-print .breakfast-print {
-  width: calc(193.8mm / var(--breakfast-print-scale, 1));
+  width: calc(var(--breakfast-print-width, 193.8mm) / var(--breakfast-print-scale, 1));
   margin: 0 auto;
   font-family: Arial, sans-serif;
   color: #151515;
@@ -89,6 +90,10 @@
   #periodo-print .periodo-table { width: 100%; min-width: 0; font-size: 9.5pt; line-height: 1.18; }
   #periodo-print .periodo-table :is(th,td) { padding: 1mm 1.3mm; vertical-align: middle; }
   #periodo-print .fruit-notes { padding: 2mm 0 0; font-size: 8.8pt; }
+}
+
+@media print and (orientation: landscape) {
+  body[data-cardapio="desjejum"] > #periodo-print { --breakfast-print-width: 258mm; }
 }
 
 @media screen and (max-width:700px) {
