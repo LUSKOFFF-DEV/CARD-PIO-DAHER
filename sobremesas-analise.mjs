@@ -129,7 +129,7 @@ function findCycle(references, previous, week, rng) {
       const close = [-3,-2,2,3].flatMap(gap => cycle[dayAt(day,gap)]?.flavors ?? []);
       const options = recipes.filter(item => !selected.has(item.identity) &&
         !adjacentConflict(item, before) && !adjacentConflict(item, after) &&
-        (attempt >= 12 || !common(item.flavors, blocked[day]).length)).map(item => {
+        !common(item.flavors, blocked[day]).length).map(item => {
         const weight = item.flavors.reduce((n, base) => n + (incidence.get(base) ?? 0), 0);
         const cost = common(item.flavors, blocked[day]).length * 100 + common(item.flavors, close).length * 10 +
           (incidence.get(item.family) ?? 0) * 1.2 + weight * 1.4;

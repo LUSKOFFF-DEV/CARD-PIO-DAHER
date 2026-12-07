@@ -7,7 +7,7 @@ import {createJuiceCycle, decodeFruitSources, decodeJuice} from './sucos-analise
 import {
   analyzeDesserts, createDesserts, days, decodeDesserts, dessertDiets, encodeDesserts, fixedLabel,
   formatDay, pendingLabel, recipeCount, referencesByDay, replaceDessertWeek
-} from './sobremesas-analise.mjs?v=1';
+} from './sobremesas-analise.mjs?v=2';
 
 const $ = selector => document.querySelector(selector);
 const key = 'cardapio-snd:sobremesas:1';
