@@ -1,0 +1,30 @@
+.dessert-serving { font-size: .87em; color: var(--muted); }
+.dessert-pending { font-weight: 720; color: var(--brand-dark); }
+.dessert-chart div { grid-template-columns: minmax(88px, 1fr) minmax(30px, 1fr) auto; }
+.dessert-chart span:last-child { white-space: nowrap; }
+.dessert-notes p { margin: 0; }
+.dessert-notes p + p { margin-top: 5px; }
+#dessert-status { z-index: 5; }
+#dessert-print { display: none; }
+
+@media (max-width:575px) {
+  .fruit-toolbar .fruit-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+@page dessert-week { size: A4 landscape; margin: 9mm; }
+@media print {
+  body:has(#dessert-print) > :not(#dessert-print) { display: none !important; }
+  body:has(#dessert-print) > #dessert-print {
+    display: block !important;
+    page: dessert-week;
+    font-family: Arial, sans-serif;
+    color: #151515;
+  }
+  #dessert-print .fruit-print-page { break-inside: avoid-page; }
+  #dessert-print h2 { margin-bottom: 1.5mm; line-height: 1.1; }
+  #dessert-print .fruit-table { font-size: 9.25pt; line-height: 1.12; }
+  #dessert-print .fruit-table :is(th,td) { padding: .65mm 1.05mm; vertical-align: middle; overflow-wrap: break-word; }
+  #dessert-print .fruit-diet-col { width: 15%; }
+  #dessert-print .dessert-notes { padding: 1.8mm 0 0; font-size: 8.5pt; line-height: 1.17; }
+  #dessert-print .dessert-serving, #dessert-print .dessert-pending { color: #151515; }
+}
