@@ -51,7 +51,7 @@
   height: 279mm;
 }
 #periodo-print .breakfast-print {
-  width: 193.8mm;
+  width: calc(193.8mm / var(--breakfast-print-scale, 1));
   margin: 0 auto;
   font-family: Arial, sans-serif;
   color: #151515;

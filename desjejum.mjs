@@ -58,8 +58,18 @@ function print() {
   try {
     const availableHeight = printed.clientHeight - 1;
     const height = sheet.getBoundingClientRect().height;
-    const scale = Math.min(1, availableHeight / height);
-    if (scale > 0 && scale < 1) sheet.style.setProperty('--breakfast-print-scale', String(scale));
+    if (height <= availableHeight || availableHeight <= 0) return;
+    // Keep the largest type that fits while filling the printable width.
+    const setScale = scale => sheet.style.setProperty('--breakfast-print-scale', String(scale));
+    let min = availableHeight / height;
+    let max = 1;
+    for (let step = 0; step < 7; step++) {
+      const scale = (min + max) / 2;
+      setScale(scale);
+      if (sheet.getBoundingClientRect().height <= availableHeight) min = scale;
+      else max = scale;
+    }
+    setScale(min);
   } finally {
     printed.classList.remove('breakfast-measuring');
   }
