@@ -1,7 +1,7 @@
 import {breakfast} from './desjejum-dados.mjs?v=2';
 import {readSharedCycle} from './compartilhar.mjs?v=desjejum-padrao-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-padrao-1';
-import {recipeWeeksToOds} from './ods-daher.mjs?v=desjejum-padrao-1';
+import {recipeWeeksToOds} from './ods-daher.mjs?v=desjejum-padrao-2';
 
 const $ = selector => document.querySelector(selector);
 const escape = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

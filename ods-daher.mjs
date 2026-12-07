@@ -150,7 +150,7 @@ function zipStored(entries) {
   return new Blob([...local, ...central, end.buffer], {type: mime});
 }
 
-function workbookToOds(sheets, sheetStyles = "") {
+function workbookToOds(sheets, sheetStyles = "", pageStyles = printStyles) {
   const content = `${xmlStart}<office:document-content ${namespaces} office:version="1.2">
     <office:automatic-styles>
       ${styles}
@@ -175,7 +175,7 @@ function workbookToOds(sheets, sheetStyles = "") {
       ${sheets.join('')}
     </office:spreadsheet></office:body>
   </office:document-content>`;
-  return zipStored([['mimetype', mime], ['content.xml', content], ['styles.xml', printStyles], ['META-INF/manifest.xml', manifest]]);
+  return zipStored([['mimetype', mime], ['content.xml', content], ['styles.xml', pageStyles], ['META-INF/manifest.xml', manifest]]);
 }
 
 export function menuToOds(menu) {
@@ -230,5 +230,8 @@ export function recipeWeeksToOds(weeks, heading, columns, notes, sheetNames = []
     cellStyle('CompactText','#ffffff','#232328','normal',7.15,'',undefined,'start','0.027cm'),
     cellStyle('CompactName','#fff1f2','#73121b','bold',7.15,'',undefined,'start','0.027cm')
   ].join('') : '';
-  return workbookToOds(sheets, recipeStyles+compactStyles);
+  const pageStyles = compact
+    ? printStyles.replace('style:print-orientation="landscape"', 'style:print-orientation="landscape" style:scale-to-pages="1"')
+    : printStyles;
+  return workbookToOds(sheets, recipeStyles+compactStyles, pageStyles);
 }
