@@ -6,7 +6,6 @@ export {days};
 const cycleDays = 28;
 const rotating = 'rotation';
 const fixed = 'fixed';
-const pending = 'pending';
 
 export const dessertDiets = [
   {id:'normal', label:'7 – Normal', type:rotating, fruit:normal},
@@ -25,13 +24,9 @@ export const dessertDiets = [
   {id:'pastosa', label:'Pastosa', type:rotating, fruit:'Pastosa'},
   {id:'aplv', label:'APLV', type:fixed},
   {id:'minima-residuos', label:'Mínima em resíduos', type:fixed},
-  {id:'sem-gluten', label:'Sem glúten', type:pending},
-  {id:'low-fodmaps', label:'Low FODMAPs', type:fixed},
-  {id:'ovolacto', label:'Ovolactovegetariana', type:pending},
-  {id:'vegetariana', label:'Vegetariana estrita', type:pending}
+  {id:'low-fodmaps', label:'Low FODMAPs', type:fixed}
 ];
 export const fixedLabel = 'Gelatina diet';
-export const pendingLabel = 'Conferir com o SND';
 
 const normalized = name => name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const dayAt = (day, diff) => (day + diff + cycleDays) % cycleDays;

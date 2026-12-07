@@ -6,8 +6,8 @@ import {createCycle as defaultFruits} from './frutas-analise.mjs?v=revisao-nutri
 import {createJuiceCycle, decodeFruitSources, decodeJuice} from './sucos-analise.mjs?v=simples-1';
 import {
   analyzeDesserts, createDesserts, days, decodeDesserts, dessertDiets, encodeDesserts, fixedLabel,
-  formatDay, pendingLabel, recipeCount, referencesByDay, replaceDessertWeek
-} from './sobremesas-analise.mjs?v=2';
+  formatDay, recipeCount, referencesByDay, replaceDessertWeek
+} from './sobremesas-analise.mjs?v=3';
 
 const $ = selector => document.querySelector(selector);
 const key = 'cardapio-snd:sobremesas:1';
@@ -35,7 +35,6 @@ let statusTimeout;
 
 const notes = [
   'Nas dietas com gelatina diet, confira o produto e a consistência na ficha do SND.',
-  'Conferir com o SND indica que a ficha precisa confirmar qual sobremesa pode ser oferecida.',
   'Na pastosa, siga a consistência indicada na ficha da dieta.'
 ];
 const menuNotes = () => `<div class="fruit-notes dessert-notes">${notes.map(note => `<p>${escape(note)}</p>`).join('')}</div>`;
@@ -59,7 +58,6 @@ function saveCycle() {
 
 function offer(diet, day) {
   if (diet.type === 'fixed') return {label:fixedLabel};
-  if (diet.type === 'pending') return {label:pendingLabel};
   const {label,grams} = cycle[day];
   return {label,grams:diet.id === 'normal' ? grams : null};
 }
@@ -69,7 +67,7 @@ function menuTable(current, selected, weekdays) {
   const items = dessertDiets.filter(row => selected === 'all' || row.id === selected).map(diet => {
     const cells = weekdays.map(day => {
       const {label,grams} = offer(diet, current * 7 + day);
-      return `<td${diet.type === 'pending' ? ' class="dessert-pending"' : ''}>${escape(label)}${grams ? ` <small class="dessert-serving">${grams}&nbsp;g</small>` : ''}</td>`;
+      return `<td>${escape(label)}${grams ? ` <small class="dessert-serving">${grams}&nbsp;g</small>` : ''}</td>`;
     }).join('');
     return `<tr><th scope="row">${escape(diet.label)}</th>${cells}</tr>`;
   }).join('');
@@ -116,12 +114,10 @@ function renderAnalysis() {
   const id = $('#analysis-diet').value;
   const diet = dessertDiets.find(item => item.id === id);
   const total = filter === 'all' ? 28 : 7;
-  if (diet && diet.type !== 'rotation') {
-    const hasFixed = diet.type === 'fixed';
+  if (diet?.type === 'fixed') {
     $('#dessert-analysis').innerHTML = `<div class="fruit-analysis-main"><section class="fruit-report">
       <h3>${escape(diet.label)}</h3>
-      <p>${hasFixed ? `Gelatina diet registrada como oferta fixa em ${total} de ${total} dias. As planilhas não identificam os sabores.` :
-        'Conferir com o SND. A ficha precisa confirmar a sobremesa antes de incluir uma oferta nesta dieta.'}</p>
+      <p>Gelatina diet registrada como oferta fixa em ${total} de ${total} dias. As planilhas não identificam os sabores.</p>
     </section></div>`;
     return;
   }
@@ -153,8 +149,7 @@ function renderAnalysis() {
         ${detail('Ver repetições em dias seguidos',audit.adjacent.map(intervals))}
         ${detail('Ver repetições em dois a três dias',audit.nearby.map(intervals))}
         ${diet ? '' : `<p>Normal, HPS, laxante e pastosa compartilham a rotação. A gelatina diet das demais dietas tem frequência própria.</p>
-          ${detail('Dietas com gelatina diet fixa',dessertDiets.filter(row => row.type === 'fixed').map(row => `${row.label} · ${total} de ${total} dias`))}
-          ${detail('Dietas a confirmar com o SND',dessertDiets.filter(row => row.type === 'pending').map(row => row.label))}`}
+          ${detail('Dietas com gelatina diet fixa',dessertDiets.filter(row => row.type === 'fixed').map(row => `${row.label} · ${total} de ${total} dias`))}`}
       </section>
     </div>
   </div>`;
