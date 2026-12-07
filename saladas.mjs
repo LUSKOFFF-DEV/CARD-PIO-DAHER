@@ -1,6 +1,6 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=sobremesas-1';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=ceia-1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=sobremesas-1';
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=ceia-1';
 import {analyze, days, diets, generateSalads, readCycle} from './saladas-analise.mjs?v=1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=saladas-1';
 

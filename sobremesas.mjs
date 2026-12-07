@@ -1,6 +1,6 @@
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=sobremesas-1';
-import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=sobremesas-1';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=ceia-1';
+import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=ceia-1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
 import {createCycle as defaultFruits} from './frutas-analise.mjs?v=revisao-nutri-1';
 import {createJuiceCycle, decodeFruitSources, decodeJuice} from './sucos-analise.mjs?v=simples-1';

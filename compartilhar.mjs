@@ -5,6 +5,7 @@ const sections = {
   frutas: {key: 'cardapio-snd:frutas:1', label: 'Frutas'},
   sucos: {key: 'cardapio-snd:sucos:1', label: 'Sucos'},
   sobremesas: {key: 'cardapio-snd:sobremesas:1', label: 'Sobremesas'},
+  ceia: {key: 'cardapio-snd:ceia:1', label: 'Ceia'},
   saladas: {key: 'cardapio-snd:saladas:1', label: 'Saladas'},
   lanches: {key: 'cardapio-snd:lanche-da-tarde:1', label: 'Lanche da tarde'},
 };
@@ -153,7 +154,7 @@ export function installSharing(section, getCycle) {
         Object.keys(cycles).map(id => sections[id].label).join(', ') + '.';
       if (!cycles[section]) throw Error('Ciclo indisponível');
       const url = new URL(location.href);
-      url.search = '?consulta=1&compartilhado=5';
+      url.search = '?consulta=1&compartilhado=6';
       url.hash = new URLSearchParams({ciclo: await makeToken(cycles)}).toString();
       field.value = url.href;
       feedback.textContent = 'Se o cardápio mudar, gere um novo link.';

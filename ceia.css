@@ -1,0 +1,29 @@
+.ceia-serving { font-size: .87em; color: var(--muted); }
+.ceia-chart div { grid-template-columns: minmax(88px, 1fr) minmax(30px, 1fr) auto; }
+.ceia-chart span:last-child { white-space: nowrap; }
+.ceia-notes p { margin: 0; }
+.ceia-notes p + p { margin-top: 5px; }
+#ceia-status { z-index: 5; }
+#ceia-print { display: none; }
+
+@media (max-width:575px) {
+  .fruit-toolbar .fruit-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+@page ceia-week { size: A4 landscape; margin: 9mm; }
+@media print {
+  body:has(#ceia-print) > :not(#ceia-print) { display: none !important; }
+  body:has(#ceia-print) > #ceia-print {
+    display: block !important;
+    page: ceia-week;
+    font-family: Arial, sans-serif;
+    color: #151515;
+  }
+  #ceia-print .fruit-print-page { break-inside: avoid-page; }
+  #ceia-print h2 { margin-bottom: 1.5mm; line-height: 1.1; }
+  #ceia-print .fruit-table { font-size: 9.25pt; line-height: 1.09; }
+  #ceia-print .fruit-table :is(th,td) { padding: .5mm .8mm; vertical-align: middle; overflow-wrap: break-word; }
+  #ceia-print .fruit-diet-col { width: 14%; }
+  #ceia-print .ceia-notes { padding: 1.8mm 0 0; font-size: 8.5pt; line-height: 1.17; }
+  #ceia-print .ceia-serving { color: #151515; }
+}
