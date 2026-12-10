@@ -7,6 +7,7 @@ import {analyze, defaultDiet, dietOptions, publishedSnacks, readCycle, serialize
 import {analyzeDesserts, createDesserts, decodeDesserts, encodeDesserts, referencesByDay} from '../sobremesas-analise.mjs';
 import {dessertRecipe} from '../receitas-sobremesas.mjs';
 import {sauceList} from '../molhos.mjs';
+import {productionPanels} from '../producao-semanal.mjs';
 
 const menu = reviseMeals();
 assert.ok(validate(decodeMeals(menu)));
@@ -30,10 +31,32 @@ assert.deepEqual(nearbyMainConflicts(
 ), ['Molhos escuros']);
 for (let week = 0; week < 4; week++) {
   const meals = menu.slice(week * 14, week * 14 + 14);
+  const groups = new Map(productionPanels(meals).flat().map(({title, entries}) => [title, entries]));
+  const labels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+  for (const [slot, meal] of meals.entries()) {
+    const call = labels[Math.floor(slot / 2)] + (meal.meal === 'almoco' ? ' A' : ' J');
+    for (const [field, title] of [
+      ['dish', 'Pratos principais'], ['sub', 'Substituições'], ['side', 'Guarnições'],
+      ['soup', 'Sopas'], ['rice', 'Acompanhamentos'], ['beans', 'Acompanhamentos']
+    ]) {
+      for (const option of meal[field]?.split(' / ') ?? []) {
+        const name = option.replace(/\s+\d+\s*g\b/gi, '').trim();
+        const entry = groups.get(title).find(recipe => recipe.dish === name && recipe.uses.includes(call));
+        assert.ok(entry?.products, name + ' · ' + call);
+        assert.doesNotMatch(entry.products, /confirmar|couve-manteiga zero lactose|\d+\s*g\b/i);
+        assert.equal(new Set(entry.products.toLowerCase().split(', ')).size, entry.products.split(', ').length);
+      }
+    }
+  }
   assert.ok(meals.filter(row => row.mainSauce).length <= 7);
   assert.ok(sauceList(meals).every(row => !row.name.includes('confirmar')));
   assert.ok(sauceList(meals).every(row => !/\b(?:creme de leite|leite(?! de coco)|manteiga|muçarela|parmesão)(?! zero lactose)\b/iu.test(row.products)));
 }
+
+const italian = productionPanels(menu.slice(0, 14)).flat()
+  .find(group => group.title === 'Pratos principais').entries.find(entry => entry.dish === 'Sobrecoxa à italiana');
+assert.deepEqual(italian.uses, ['Seg J']);
+assert.equal(italian.products, 'Sobrecoxa, tomate, cebola, alho, manjericão, orégano, azeite, sal');
 
 const snacks = readCycle(serializeCycle(publishedSnacks()));
 assert.ok(snacks.every(day => day.entries.size === dietOptions.length));

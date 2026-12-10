@@ -1,5 +1,5 @@
 import {days, mealFields, mealNames} from './generator.mjs?v=variedade-1';
-import {sauceList, sauceNote, useLabel} from './molhos.mjs?v=variedade-1';
+import {productionNote, productionPanels} from './producao-semanal.mjs?v=fichas-1';
 
 const mime = 'application/vnd.oasis.opendocument.spreadsheet';
 const xmlStart = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -20,17 +20,21 @@ function mergedCell(value, style, span) {
   return cell(value, style, `table:number-columns-spanned="${span}"`) + covered.repeat(span - 1);
 }
 
-function sauceRows(weekRows) {
-  const sauces = sauceList(weekRows);
-  let output = row(mergedCell('MOLHOS DA SEMANA', 'Section', 8), 'TurnBreak');
-  output += row(mergedCell(sauceNote + ' A = almoço · J = jantar.', 'SauceText', 8));
-  if (!sauces.length) return output + row(mergedCell('Nenhum molho identificado nas preparações.', 'SauceText', 8));
-  output += row(mergedCell('MOLHO', 'Header', 2) + mergedCell('INGREDIENTES', 'Header', 3) + mergedCell('ONDE USAR', 'Header', 3));
-  for (const {name, products, dishes} of sauces) {
-    output += row(mergedCell(name, 'SauceName', 2) + mergedCell(products, 'SauceText', 3) +
-      mergedCell(dishes.map(useLabel).join(' • '), 'SauceText', 3));
-  }
-  return output;
+function productionRows(weekRows) {
+  const columns = productionPanels(weekRows).map(groups => [
+    mergedCell('PREPARAÇÃO E SERVIÇO', 'Header', 2) + mergedCell('INGREDIENTES', 'Header', 2),
+    ...groups.flatMap(({title, entries}) => [
+      mergedCell(title, 'SauceName', 4),
+      ...entries.map(({dish, when, products}) =>
+        mergedCell(dish + ' · ' + when, 'SauceName', 2) + mergedCell(products, 'SauceText', 2))
+    ])
+  ]);
+  const [left, right] = columns;
+  const blank = mergedCell('', 'SauceText', 4);
+  return row(mergedCell('MOLHOS E INGREDIENTES', 'Section', 8), 'TurnBreak')
+    + row(mergedCell(productionNote, 'SauceText', 8))
+    + Array.from({length: Math.max(left.length, right.length)}, (_, index) =>
+      row((left[index] ?? blank) + (right[index] ?? blank))).join('');
 }
 
 function sheet(menu, week) {
@@ -53,7 +57,7 @@ function sheet(menu, week) {
       }
     }
   }
-  rows += sauceRows(menu.slice(start, start + 14));
+  rows += productionRows(menu.slice(start, start + 14));
   return `<table:table table:name="Semana ${week + 1}" table:style-name="Week">
     <table:table-column table:style-name="SectionCol"/>
     <table:table-column table:style-name="DayCol" table:number-columns-repeated="7"/>${rows}</table:table>`;

@@ -2,8 +2,8 @@ import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1'
 import {cycleKey, readStoredCycle, revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-1';
 import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=variedade-1';
-import {menuToOds} from './ods-daher.mjs?v=variedade-1';
-import {sauceList, sauceNote, useLabel} from './molhos.mjs?v=variedade-1';
+import {menuToOds} from './ods-daher.mjs?v=fichas-1';
+import {productionNote, productionPanels} from './producao-semanal.mjs?v=fichas-1';
 import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=variedade-1';
 
 const $ = selector => document.querySelector(selector);
@@ -69,20 +69,22 @@ function weekTable(index, meals, {print = false, filter = 'all'} = {}) {
   </table></div>`;
 }
 
-function sauceTable(index, print = false) {
-  const sauces = sauceList(weekMeals(index));
-  const items = sauces.map(({name, products, dishes}) => `<tr>
-    <th scope="row">${escape(name)}</th>
-    <td>${escape(products)}</td>
-    <td><ul>${dishes.map(dish => `<li>${escape(useLabel(dish))}</li>`).join('')}</ul></td>
-  </tr>`).join('');
-  return `<section class="sauces-section" aria-label="Molhos da semana ${index + 1}">
-    <${print ? 'h3' : 'h2'} class="sauces-heading">Molhos da semana</${print ? 'h3' : 'h2'}>
-    <p class="sauces-note">${sauceNote} <span>A = almoço · J = jantar.</span></p>
-    ${sauces.length ? `<table class="sauces-table">
-      <thead><tr><th scope="col">Molho</th><th scope="col">Ingredientes</th><th scope="col">Onde usar</th></tr></thead>
-      <tbody>${items}</tbody>
-    </table>` : '<p class="empty">Nenhum molho identificado nas preparações desta semana.</p>'}
+function productionTable(index, print = false) {
+  const columns = productionPanels(weekMeals(index)).map(groups => `<div class="production-panel">
+    ${groups.map(({title, entries}) => `<table class="production-table">
+      <caption>${escape(title)}</caption>
+      <thead><tr><th scope="col">Preparação e serviço</th><th scope="col">Ingredientes</th></tr></thead>
+      <tbody>${entries.map(({dish, when, products}) => `<tr>
+        <th scope="row">${escape(dish)}<small>${escape(when)}</small></th>
+        <td>${escape(products)}</td>
+      </tr>`).join('')}</tbody>
+    </table>`).join('')}
+  </div>`).join('');
+  const heading = print ? 'h3' : 'h2';
+  return `<section class="sauces-section" aria-label="Molhos e ingredientes da semana ${index + 1}">
+    <${heading} class="sauces-heading">Molhos e ingredientes</${heading}>
+    <p class="sauces-note">${productionNote}</p>
+    <div class="production-columns">${columns}</div>
   </section>`;
 }
 
@@ -150,7 +152,7 @@ function render({keepOpen = false} = {}) {
   for (const button of $('#weeks').children) button.setAttribute('aria-current', String(Number(button.dataset.week) === week));
   for (const button of $('#filters').children) button.setAttribute('aria-pressed', String(button.dataset.filter === view));
   $('#week-heading').textContent = `Cardápio · ${week + 1}ª semana`;
-  $('#week-info').textContent = view === 'molhos' ? 'Molhos do almoço e do jantar' : view === 'all' ? 'De segunda a domingo · Almoço e jantar' : `De segunda a domingo · ${mealNames[view]}`;
+  $('#week-info').textContent = view === 'molhos' ? 'Ingredientes do almoço e do jantar' : view === 'all' ? 'De segunda a domingo · Almoço e jantar' : `De segunda a domingo · ${mealNames[view]}`;
   $('#undo').hidden = !previous;
   $('#export').disabled = !menu;
   $('#print').disabled = !menu;
@@ -163,7 +165,7 @@ function render({keepOpen = false} = {}) {
     ? new Set([...document.querySelectorAll('.mobile-day[open]')].map(element => Number(element.dataset.mobileDay)))
     : new Set([0]);
   const meals = view === 'all' ? ['almoco', 'jantar'] : [view];
-  $('#menu').innerHTML = view === 'molhos' ? sauceTable(week) : weekTable(week, meals, {filter: view}) + mobileMenu(week, meals, openDays);
+  $('#menu').innerHTML = view === 'molhos' ? productionTable(week) : weekTable(week, meals, {filter: view}) + mobileMenu(week, meals, openDays);
   $('#cycle-summary').hidden = false;
   $('#cycle-summary').innerHTML = `${icon('check')} <span>56 pratos principais, 56 guarnições e 28 sopas diferentes no ciclo.</span>`;
 }
@@ -184,7 +186,7 @@ function renderDay(opening = false) {
 }
 
 $('#weeks').innerHTML = [0, 1, 2, 3].map(index => `<button type="button" data-week="${index}">Semana ${index + 1}</button>`).join('');
-$('#filters').innerHTML = [['all', 'Todos'], ['almoco', 'Almoço'], ['jantar', 'Jantar'], ['molhos', 'Molhos']]
+$('#filters').innerHTML = [['all', 'Todos'], ['almoco', 'Almoço'], ['jantar', 'Jantar'], ['molhos', 'Molhos e ingredientes']]
   .map(([value, label]) => `<button type="button" data-filter="${value}">${label}</button>`).join('');
 
 $('#analysis-catalog').innerHTML = catalogMarkup();
@@ -307,7 +309,7 @@ function preparePrint() {
   if (!menu) return;
   $('#print-menu').innerHTML = [0, 1, 2, 3].flatMap(index => [
     ...Object.keys(mealNames).map(meal => weekTable(index, [meal], {print: true, filter: meal})),
-    sauceTable(index, true)
+    productionTable(index, true)
   ].map(body => `<section class="print-week">
     <h2>Cardápio SND · ${index + 1}ª semana · Revisão 10/12/2026</h2>
     ${body}

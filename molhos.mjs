@@ -71,9 +71,14 @@ export function sauceFamily(dish) {
   return relatedSauces.get(name) ?? name ?? (/\bmolho\b/.test(plain(dish)) ? 'Outros molhos' : null);
 }
 
-function lactoseFree(products) {
-  return products.replace(/\b(?:creme de leite|leite(?! de coco)|manteiga|requeijão|queijo|parmesão|muçarela)\b/giu,
+export function lactoseFree(products) {
+  return products.replace(/(?<![\p{L}-])(?:creme de leite|leite(?! de coco)|manteiga|requeijão|queijo|parmesão|muçarela)\b(?! zero lactose)/giu,
     ingredient => ingredient + ' zero lactose');
+}
+
+export function sauceRecipe(dish) {
+  const match = recipeFor(withoutPortion(dish));
+  return match ? {name: match[0], products: match[2]} : null;
 }
 
 export function sauceList(weekRows) {
