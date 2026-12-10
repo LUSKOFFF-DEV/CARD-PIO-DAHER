@@ -1,12 +1,13 @@
-import {cycleKey, readStoredCycle} from './armazenamento.mjs';
+import {cycleKey, readStoredCycle, revisedCycleKeys} from './armazenamento.mjs';
 import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-1';
 import {createCycle as defaultFruitCycle} from './frutas-analise.mjs?v=revisao-nutri-1';
+import {decodeDesserts} from './sobremesas-analise.mjs?v=variedade-1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
 import {
   auditJuices, createJuiceCycle, days, decodeFruitSources, decodeJuice, diets, encodeJuice, formatDay, periods, periodVolumes,
-  replaceJuiceWeek, rows, weeklyMixLimit
-} from './sucos-analise.mjs?v=impressao-1';
+  replaceJuiceWeek, rows
+} from './sucos-analise.mjs?v=rotacao-sucos-1';
 
 const $ = selector => document.querySelector(selector);
 const key = 'cardapio-snd:sucos:1';
@@ -16,16 +17,30 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<'
 const option = (value, name) => `<option value="${escape(value)}">${escape(name)}</option>`;
 const percent = new Intl.NumberFormat('pt-BR', {style: 'percent', maximumFractionDigits: 1});
 const pct = (count, total) => percent.format(count / total);
-const shared = await readSharedCycle('sucos', decodeJuice);
+const shared = await readSharedCycle('sucos', (saved, snapshots) => {
+  if (!Array.isArray(saved)) return null;
+  return decodeJuice(saved) ?? createJuiceCycle(
+    decodeFruitSources(snapshots.frutas) ?? defaultFruitCycle(), null, undefined,
+    dessertExclusions(decodeDesserts(snapshots.sobremesas))
+  );
+});
 const canEdit = installEditingLock(shared);
-const fruitBaseline = shared ? decodeFruitSources(shared.snapshots.frutas) ?? [] : defaultFruitCycle();
+const fruitBaseline = shared ? decodeFruitSources(shared.snapshots.frutas) ?? defaultFruitCycle() : defaultFruitCycle();
 
 function fruitReference() {
   return shared ? fruitBaseline : readStoredCycle(fruitKey, decodeFruitSources) ?? fruitBaseline;
 }
 
+function dessertExclusions(cycle) {
+  return cycle ? {lax: cycle.map(item => item.flavors)} : undefined;
+}
+
+function beveragesExclusions() {
+  return dessertExclusions(readStoredCycle(revisedCycleKeys.sobremesas, decodeDesserts));
+}
+
 const savedCycle = shared ? null : readStoredCycle(key, decodeJuice);
-let cycle = shared?.cycle ?? savedCycle ?? createJuiceCycle(fruitReference());
+let cycle = shared?.cycle ?? savedCycle ?? createJuiceCycle(fruitReference(), null, undefined, beveragesExclusions());
 let week = 0;
 let previous = null;
 let analyzing = false;
@@ -111,7 +126,7 @@ function tableSummary(audit) {
   const intervals = audit.adjacentCompared ? `${audit.adjacent.length} de ${audit.adjacentCompared}` : '—';
   const metric = (value, text) => `<div class="fruit-metric"><strong>${escape(value)}</strong><small>${text}</small></div>`;
   return `<div class="fruit-metrics">
-    ${metric(audit.servings ? `${audit.counts.length} de ${audit.servings}` : '—', 'Preparos distintos nas ofertas')}
+    ${metric(audit.weeklyRows.filter(row => row.distinct === 7).length + ' de ' + audit.weeklyRows.length, 'Linhas semanais com 7 preparos diferentes')}
     ${metric(label, 'Pares com ingrediente em comum no mesmo dia')}
     ${metric(intervals, 'Pares com ingrediente em comum em dias seguidos')}
   </div>`;
@@ -146,18 +161,26 @@ function renderAnalysis() {
   const highFrequency = audit.rows.flatMap(({label, meal, counts}) => counts
     .filter(item => item.count >= 3 && item.count * 3 >= daysInPeriod)
     .map(item => `${meal} · ${label} · ${item.label} em ${item.count} de ${daysInPeriod} ofertas`));
+  const variation = audit.weeklyRows.map(({meal, label, week, distinct, target}) =>
+    `<tr><th scope="row">${escape(meal)} · ${escape(label)}</th>
+      <td>${week + 1}</td><td>${distinct} de 7${target < 7 ? ' · ' + target + ' opções registradas' : ''}</td></tr>`).join('');
   $('#juice-analysis').innerHTML = `<div class="fruit-analysis-main">
     ${tableSummary(audit)}
     <div class="fruit-analysis-grid">
       <div>
         ${barChart('Incidência por preparo', audit.counts, audit.servings, 'Frequência de cada preparo entre as ofertas do recorte.')}
-        ${barChart('Incidência por ingrediente', audit.bases, audit.servings, 'Uma mistura pode contar para mais de um ingrediente.')}
+        ${barChart('Incidência por ingrediente', audit.bases, audit.servings, 'Frequência dos ingredientes nas bebidas do recorte.')}
       </div>
       <section class="fruit-report"><h3>Pontos para revisar</h3>
         <p>O mesmo ingrediente conta mesmo quando aparece em dois preparos diferentes. No mesmo dia, a comparação é entre refeições da mesma dieta ou opção. Em dias seguidos, compara-se também a mesma refeição.</p>
         <p><strong>${audit.short.length} de ${audit.shortCompared}</strong> pares com repetição após 2 a 3 dias.</p>
-        ${audit.juices ? `<p><strong>${audit.juices - audit.mixes} de ${audit.juices} ofertas de suco são de sabor simples.</strong>
-          O ciclo permite até ${weeklyMixLimit} misturas por semana na mesma refeição e dieta.</p>` : ''}
+        ${audit.juices ? `<p><strong>${audit.juices} ofertas de suco de sabor simples.</strong></p>` : ''}
+        <details><summary>Ver variedade por semana, refeição e dieta</summary>
+          <div class="fruit-scroll"><table class="fruit-table">
+            <thead><tr><th scope="col">Refeição e dieta</th><th scope="col">Semana</th><th scope="col">Preparos diferentes</th></tr></thead>
+            <tbody>${variation}</tbody>
+          </table></div>
+        </details>
         ${detail('Ver repetições no mesmo dia', audit.sameDay.map(describe))}
         ${detail('Ver repetições em dias seguidos', audit.adjacent.map(describe))}
         ${detail('Ver repetições após 2 a 3 dias', audit.short.map(describe))}
@@ -167,7 +190,7 @@ function renderAnalysis() {
           ? `${audit.crossFruit.length} coincidências com as frutas do desjejum ou do jantar, em ${audit.checkedCross} dias de dieta comparados. A checagem cobre as dietas laxante e constipante com fruta registrada.`
           : 'Sem dias comparáveis com as frutas do desjejum ou do jantar neste recorte.'}</p>
         ${detail('Ver coincidências com o cardápio de frutas', audit.crossFruit.map(describe))}
-        <p>Preparos sem sabor identificado, como suco misto, ficam fora da rotação.</p>
+        <p>Em linhas com menos de sete opções registradas, o ciclo usa todas elas e espaça as repetições.</p>
       </section>
     </div>
   </div>`;
@@ -238,10 +261,10 @@ if (!cycle) {
   for (const id of ['#menu-diet', '#menu-meal', '#menu-day']) $(id).addEventListener('change', renderMenu);
   for (const id of ['#analysis-diet', '#analysis-meal', '#analysis-period']) $(id).addEventListener('change', renderAnalysis);
   $('#generate').addEventListener('click', () => {
-    if (canEdit()) update(createJuiceCycle(fruitReference(), cycle), 'Novo ciclo de sucos gerado.');
+    if (canEdit()) update(createJuiceCycle(fruitReference(), cycle, undefined, beveragesExclusions()), 'Novo ciclo de sucos gerado.');
   });
   $('#replace-week').addEventListener('click', () => {
-    if (canEdit()) update(replaceJuiceWeek(cycle, week, fruitReference()), `Semana ${week + 1} atualizada.`);
+    if (canEdit()) update(replaceJuiceWeek(cycle, week, fruitReference(), beveragesExclusions()), `Semana ${week + 1} atualizada.`);
   });
   $('#undo').addEventListener('click', () => {
     if (!canEdit() || !previous) return;

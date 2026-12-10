@@ -109,19 +109,21 @@ async function collectCycles(current, getCycle) {
         if (cycle) cycles[id] = serializeCycle(cycle);
       } else if (id === 'sobremesas') {
         const {createDesserts, decodeDesserts, encodeDesserts, referencesByDay} = await import('./sobremesas-analise.mjs?v=variedade-1');
-        const {decodeJuice, decodeFruitSources, createJuiceCycle} = await import('./sucos-analise.mjs?v=simples-1');
+        const {decodeJuice, decodeFruitSources, createJuiceCycle} = await import('./sucos-analise.mjs?v=rotacao-sucos-1');
         const fruits = decodeFruitSources(cycles.frutas) ?? (await import('./frutas-analise.mjs?v=revisao-nutri-1')).createCycle();
         const juices = decodeJuice(cycles.sucos) ?? createJuiceCycle(fruits);
         const cycle = decodeDesserts(stored) ?? createDesserts(referencesByDay(fruits, juices));
         if (cycle) cycles[id] = encodeDesserts(cycle);
       } else if (id === 'sucos') {
-        if (!Array.isArray(stored)) continue;
-        const {decodeJuice, decodeFruitSources, createJuiceCycle, encodeJuice} = await import('./sucos-analise.mjs?v=simples-1');
+        const {decodeJuice, decodeFruitSources, createJuiceCycle, encodeJuice} = await import('./sucos-analise.mjs?v=rotacao-sucos-1');
         let cycle = decodeJuice(stored);
         if (!cycle) {
           const fruit = decodeFruitSources(cycles.frutas) ??
             (await import('./frutas-analise.mjs?v=revisao-nutri-1')).createCycle();
-          cycle = createJuiceCycle(fruit);
+          const {decodeDesserts} = await import('./sobremesas-analise.mjs?v=variedade-1');
+          const dessert = sections.sobremesas.key;
+          const past = decodeDesserts(JSON.parse(localStorage.getItem(cycleKey(dessert)) ?? localStorage.getItem(dessert)));
+          cycle = createJuiceCycle(fruit, null, undefined, past ? {lax: past.map(item => item.flavors)} : undefined);
         }
         if (cycle) cycles[id] = encodeJuice(cycle);
       } else if (Array.isArray(stored)) {

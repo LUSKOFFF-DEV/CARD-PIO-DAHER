@@ -5,7 +5,7 @@ import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
 import {ceiaRecipe} from './receitas-ceia.mjs?v=1';
 import {downloadRecipes,recipeMenu,recipePrint,weeklyRecipes} from './receitas-semana.mjs?v=1';
 import {createCycle as defaultFruits} from './frutas-analise.mjs?v=revisao-nutri-1';
-import {createJuiceCycle,decodeFruitSources,decodeJuice} from './sucos-analise.mjs?v=simples-1';
+import {createJuiceCycle,decodeFruitSources,decodeJuice} from './sucos-analise.mjs?v=rotacao-sucos-1';
 import {createDesserts,decodeDesserts,referencesByDay} from './sobremesas-analise.mjs?v=variedade-1';
 import {publishedSnacks,readCycle as decodeSnacks} from './lanches-analise.mjs?v=variedade-1';
 import {

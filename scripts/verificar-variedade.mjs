@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {auditMenu} from '../analysis.mjs';
 import {decodeMeals, nearbyMainConflicts, reviseMeals, validate} from '../generator.mjs';
 import {createCycle} from '../frutas-analise.mjs';
-import {createJuiceCycle} from '../sucos-analise.mjs';
+import {auditJuices, createJuiceCycle, decodeJuice, encodeJuice, rows as juiceRows} from '../sucos-analise.mjs';
 import {analyze, defaultDiet, dietOptions, publishedSnacks, readCycle, serializeCycle} from '../lanches-analise.mjs';
 import {analyzeDesserts, createDesserts, decodeDesserts, encodeDesserts, referencesByDay} from '../sobremesas-analise.mjs';
 import {dessertRecipe} from '../receitas-sobremesas.mjs';
@@ -67,7 +67,23 @@ assert.equal(snackReport.adjacent.length, 0);
 assert.equal(snackReport.nearby.length, 0);
 
 const fruits = createCycle();
-const references = referencesByDay(fruits, createJuiceCycle(fruits));
+const juices = createJuiceCycle(fruits);
+const juiceAudit = auditJuices(juices, 'all', 'all', null, fruits);
+assert.ok(decodeJuice(encodeJuice(juices)));
+assert.equal(juiceAudit.mixes, 0);
+assert.equal(juiceAudit.sameDay.length, 0);
+assert.equal(juiceAudit.adjacent.length, 0);
+assert.equal(juiceAudit.crossFruit.length, 0);
+assert.equal(juiceAudit.short.filter(({day,before}) => (day - before + 28) % 28 === 2).length, 0);
+for (const row of juiceAudit.weeklyRows) assert.equal(row.distinct, row.target);
+for (const track of ['lax', 'option', 'irc', 'vit']) {
+  const row = juiceRows.findIndex(offer => offer.period === 0 && offer.track === track);
+  for (let week = 0; week < 4; week++) assert.equal(new Set(juices[row].slice(week*7, week*7+7).map(item => item.key)).size, 7);
+}
+const outdated = encodeJuice(juices);
+outdated[0][3] = outdated[0][0];
+assert.equal(decodeJuice(outdated), null);
+const references = referencesByDay(fruits, juices);
 const desserts = createDesserts(references);
 const dessertReport = analyzeDesserts(desserts, references);
 assert.equal(dessertReport.distinct, 28);

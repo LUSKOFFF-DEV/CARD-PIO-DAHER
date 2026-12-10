@@ -5,7 +5,7 @@ import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
 import {dessertRecipe} from './receitas-sobremesas.mjs?v=variedade-1';
 import {downloadRecipes,recipeMenu,recipePrint,weeklyRecipes} from './receitas-semana.mjs?v=1';
 import {createCycle as defaultFruits} from './frutas-analise.mjs?v=revisao-nutri-1';
-import {createJuiceCycle, decodeFruitSources, decodeJuice} from './sucos-analise.mjs?v=simples-1';
+import {createJuiceCycle, decodeFruitSources, decodeJuice} from './sucos-analise.mjs?v=rotacao-sucos-1';
 import {
   analyzeDesserts, createDesserts, days, decodeDesserts, dessertDiets, encodeDesserts, fixedLabel,
   formatDay, recipeCount, referencesByDay, replaceDessertWeek

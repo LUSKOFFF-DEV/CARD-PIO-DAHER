@@ -1,6 +1,6 @@
 import {ceiaCatalog} from './ceia-catalogo.mjs?v=1';
 import {days, fruitFamilies, menuRows} from './frutas-analise.mjs?v=revisao-nutri-1';
-import {rows as juiceRows} from './sucos-analise.mjs?v=simples-1';
+import {rows as juiceRows} from './sucos-analise.mjs?v=rotacao-sucos-1';
 
 export {days};
 export const ceiaDiets = [

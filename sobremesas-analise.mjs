@@ -1,6 +1,6 @@
 import {desserts} from './sobremesas-catalogo.mjs?v=variedade-1';
 import {days, fruitFamilies, menuRows, normal} from './frutas-analise.mjs?v=revisao-nutri-1';
-import {rows as juiceRows} from './sucos-analise.mjs?v=simples-1';
+import {rows as juiceRows} from './sucos-analise.mjs?v=rotacao-sucos-1';
 
 export {days};
 const cycleDays = 28;
