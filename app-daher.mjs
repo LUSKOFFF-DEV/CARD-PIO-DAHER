@@ -1,20 +1,20 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=desjejum-1';
-import {cycleKey, readStoredCycle} from './armazenamento.mjs';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1';
+import {cycleKey, readStoredCycle, revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-1';
-import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=revisao-nutri-1';
-import {menuToOds} from './ods-daher.mjs?v=molhos-1';
-import {sauceList, sauceNote, useLabel} from './molhos.mjs';
-import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=revisao-nutri-1';
+import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=variedade-1';
+import {menuToOds} from './ods-daher.mjs?v=variedade-1';
+import {sauceList, sauceNote, useLabel} from './molhos.mjs?v=variedade-1';
+import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=variedade-1';
 
 const $ = selector => document.querySelector(selector);
-const legacyKey = 'cardapio-snd:ciclo:1';
+const legacyKey = revisedCycleKeys.almoco;
 const storageKey = cycleKey(legacyKey);
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const icon = name => `<i class="icon ${name}" aria-hidden="true"></i>`;
 
 const shared = await readSharedCycle('almoco', saved => {
   const cleaned = decodeMeals(saved);
-  return validate(cleaned) ? cleaned : null;
+  return validate(cleaned) ? cleaned : saved?.length === 56 && Array.isArray(saved) ? reviseMeals() : null;
 });
 let menu = shared?.cycle ?? reviseMeals(readStoredCycle(legacyKey, decodeMeals));
 let previous = null;
@@ -309,7 +309,7 @@ function preparePrint() {
     ...Object.keys(mealNames).map(meal => weekTable(index, [meal], {print: true, filter: meal})),
     sauceTable(index, true)
   ].map(body => `<section class="print-week">
-    <h2>Cardápio SND · ${index + 1}ª semana · Revisão 07/12/2026</h2>
+    <h2>Cardápio SND · ${index + 1}ª semana · Revisão 10/12/2026</h2>
     ${body}
   </section>`)).join('');
 }

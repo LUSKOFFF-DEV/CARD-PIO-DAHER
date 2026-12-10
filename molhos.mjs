@@ -34,7 +34,10 @@ const recipes = [
   ['Redução de balsâmico', /reducao de (?:vinagre )?balsamico/, 'Vinagre balsâmico'],
   ['Molho do estrogonofe', /estrogonofe/, 'Creme de leite, molho de tomate, cebola, mostarda e champignon'],
   ['Creme do fricassê', /fricasse/, 'Milho, creme de leite, requeijão e caldo de frango'],
-  ['Base à portuguesa', /tilapia a portuguesa/, 'Tomate, cebola, pimentão, azeitonas, alho e azeite'],
+  ['Molho da moqueca', /moqueca de tilapia/, 'Leite de coco, tomate, cebola, pimentão, alho e cheiro-verde'],
+  ['Base à caçadora', /a cacadora/, 'Tomate, cebola, alho, cenoura e ervas'],
+  ['Base à pizzaiolo', /a pizzaiolo/, 'Tomate, muçarela, alho, manjericão, orégano e azeite'],
+  ['Base à portuguesa', /tilapia a portuguesa|file de tilapia a portuguesa/, 'Tomate, cebola, pimentão, azeitonas, alho e azeite'],
   ['Tomate com manjericão', /a margherita/, 'Tomate, manjericão, alho e azeite'],
   ['Molho à parisiense', /espaguete a parisiense/, 'Leite, manteiga, farinha de trigo, ervilha e presunto'],
   ['Molho cremoso a confirmar', /molho cremoso/, 'Base sugerida: leite, cebola, manteiga e farinha de trigo. Confirmar a ficha técnica.'],
@@ -49,6 +52,30 @@ const withoutPortion = text => text.replace(/\s+\d+\s*g\b/gi, '').trim();
 const cookingAnnotation = /\s*\(fazer na panela[^)]*\)/i;
 export const sauceNote = 'Ingredientes sugeridos para a produção. Confirme a composição nas fichas técnicas do SND.';
 
+const relatedSauces = new Map([
+  ...['Molho ferrugem', 'Molho roti', 'Molho escuro', 'Molho madeira', 'Madeira com champignon', 'Molho de vinho tinto']
+    .map(name => [name, 'Molhos escuros']),
+  ...['Molho de tomate', 'Tomate concassé', 'Tomate com manjericão', 'Base à caçadora', 'Base à pizzaiolo', 'Base à portuguesa']
+    .map(name => [name, 'Molhos de tomate']),
+  ...['Teriyaki', 'Molho de shoyu', 'Molho agridoce'].map(name => [name, 'Molhos à base de shoyu ou agridoces']),
+  ...['Molho branco', 'Molho branco com ervilha', 'Molho de queijo', 'Molho à parisiense', 'Molho cremoso a confirmar']
+    .map(name => [name, 'Molhos brancos']),
+]);
+
+function recipeFor(dish) {
+  return recipes.find(([, pattern]) => pattern.test(plain(dish)));
+}
+
+export function sauceFamily(dish) {
+  const name = recipeFor(withoutPortion(dish))?.[0];
+  return relatedSauces.get(name) ?? name ?? (/\bmolho\b/.test(plain(dish)) ? 'Outros molhos' : null);
+}
+
+function lactoseFree(products) {
+  return products.replace(/\b(?:creme de leite|leite(?! de coco)|manteiga|requeijão|queijo|parmesão|muçarela)\b/giu,
+    ingredient => ingredient + ' zero lactose');
+}
+
 export function sauceList(weekRows) {
   const sauces = new Map();
   for (const [slot, row] of weekRows.entries()) {
@@ -58,10 +85,10 @@ export function sauceList(weekRows) {
         const dish = withoutPortion(option).replace(cookingAnnotation, '').trim();
         const nameKey = plain(dish);
         if (field === 'soup' || (field === 'side' && nameKey === 'creme de milho')) continue;
-        const recipe = recipes.find(([, pattern]) => pattern.test(nameKey));
+        const recipe = recipeFor(dish);
         if (!recipe) continue;
         const [name, , products] = recipe;
-        if (!sauces.has(name)) sauces.set(name, {name, products, dishes: new Map()});
+        if (!sauces.has(name)) sauces.set(name, {name, products: lactoseFree(products), dishes: new Map()});
         const {dishes} = sauces.get(name);
         const key = category + ':' + dish;
         if (!dishes.has(key)) dishes.set(key, {dish, category, uses: []});

@@ -1,5 +1,5 @@
-import {days, mealFields, mealNames} from './generator.mjs?v=molhos-1';
-import {sauceList, sauceNote, useLabel} from './molhos.mjs';
+import {days, mealFields, mealNames} from './generator.mjs?v=variedade-1';
+import {sauceList, sauceNote, useLabel} from './molhos.mjs?v=variedade-1';
 
 const mime = 'application/vnd.oasis.opendocument.spreadsheet';
 const xmlStart = '<?xml version="1.0" encoding="UTF-8"?>';

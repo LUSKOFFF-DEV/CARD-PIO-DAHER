@@ -1,4 +1,6 @@
 import {catalog} from './catalog.mjs?v=molhos-1';
+import {reviewEntries} from './catalogo-revisao.mjs';
+import {sauceFamily} from './molhos.mjs?v=variedade-1';
 import {normalizeMeal} from './preparacoes.mjs?v=revisao-nutri-1';
 
 export const days = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -15,20 +17,24 @@ export const mealFields = fields;
 
 const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const overlap = (a, b) => a.some(value => b.includes(value));
+export const mealCatalog = [...catalog, ...reviewEntries];
 const sourceKey = row => row.source + ':' + row.meal + ':' + row.day;
 
 const ingredients = {
-  'batata doce': /batata[ -]doce/, batata: /\bbatata(?![ -]doce)/,
-  abóbora: /abobora/, abobrinha: /abobrinha/, cenoura: /cenoura/,
+  'batata doce': /batata[ -]doce/, batata: /\bbatata(?![ -](?:doce|baroa))/,
+  abóbora: /abobora/, beterraba: /beterraba/, repolho: /repolho/,
+  mandioquinha: /mandioquinha|batata[ -]baroa/, palmito: /palmito/, lentilha: /lentilha/,
+  'grão-de-bico': /grao[ -]de[ -]bico/, ervilha: /ervilha/, abobrinha: /abobrinha/, cenoura: /cenoura/,
   brócolis: /brocolis/, 'couve-flor': /couve[ -]flor/, couve: /couve(?![ -]flor)/,
   chuchu: /chuchu/, vagem: /vagem/, berinjela: /berinjela/, quiabo: /quiabo/,
-  maxixe: /maxixe/, milho: /milho|polenta|cuscuz/, tomate: /tomate|sugo|pomodoro/,
+  maxixe: /maxixe/, milho: /milho|polenta|cuscuz|fuba/, tomate: /tomate|sugo|pomodoro/,
   mandioca: /mandioca|farofa/, inhame: /inhame/, massa: /macarrao|espaguete|panqueca/,
   pimentão: /piment(ao|oes)/, feijão: /feijao/, espinafre: /espinafre/
 };
 
 function bases(text) {
   const normalized = plain(text);
+  if (/^caldo verde/.test(normalized)) return ['batata', 'couve'];
   if (normalized.startsWith('ratatouille') && !normalized.includes('(')) {
     return ['abobrinha', 'berinjela', 'tomate', 'pimentão'];
   }
@@ -48,7 +54,9 @@ function enrich(raw) {
     ...row, sourceKey: sourceKey(row),
     mainBases: row.dish ? bases(row.dish) : [],
     mainStyle: row.dish ? style(row.dish) : null,
-    sideBases: bases(row.side), sideStyle: style(row.side),
+    mainSauce: row.dish ? sauceFamily(row.dish) : null,
+    mainFormat: row.dish ? plain(row.dish).match(/\b(?:rocambole|panqueca|escondidinho|polpetone|estrogonofe|almondegas?|quibe|fricasse)\b/)?.[0].replace(/^almondega$/, 'almondegas') : null,
+    sideBases: row.side ? bases(row.side) : [], sideStyle: row.side ? style(row.side) : null,
     soupBases: row.soup ? bases(row.soup) : [],
     soupStyle: row.soup ? style(row.soup) : null
   };
@@ -56,7 +64,8 @@ function enrich(raw) {
 
 export function decodeMeals(saved) {
   if (!Array.isArray(saved) || saved.length !== 56 || saved.some(row =>
-    !row || ['dish', 'cut', 'sub', 'side'].some(field => typeof row[field] !== 'string'))) return null;
+    (!row || ['dish', 'cut', 'sub', 'side', 'rice'].some(field => typeof row[field] !== 'string') ||
+      (row.meal === 'jantar' && typeof row.soup !== 'string')))) return null;
   return saved.map(enrich);
 }
 
@@ -70,11 +79,12 @@ export function reviseMeals(saved = null) {
   };
   return generate(rng, saved) ?? generate();
 }
-const entries = catalog.map(enrich);
+const entries = mealCatalog.map(enrich);
 const mainOptions = Object.fromEntries(Object.keys(fields).flatMap(meal =>
-  Object.keys(familyNames).map(family => [meal + family, entries.filter(r => r.mainEligible !== false && r.meal === meal && r.ing === family)])));
-const soupOptions = entries.filter(row => row.soup);
-const starches = ['batata', 'batata doce', 'mandioca', 'inhame', 'milho', 'massa'];
+  Object.keys(familyNames).map(family => [meal + family, entries.filter(r => r.mainEligible !== false && r.meal === meal && r.ing === family && !/ao molho(?: \d+ g)?$|ao toque do chef|a moda do chef|molho cremoso/.test(plain(r.dish)))])));
+const sideOptions = entries.filter(row => row.side);
+const soupOptions = entries.filter(row => row.soup && !/\b(?:canja|frango|galinha)\b/.test(plain(row.soup)));
+const starches = ['batata', 'batata doce', 'mandioca', 'mandioquinha', 'inhame', 'milho', 'massa'];
 const breastFormats = ['Filé de peito', 'Filé de peito em cubos', 'Filé de peito em iscas'];
 
 function randomize(items, rng) {
@@ -123,31 +133,64 @@ function familyPlan(first) {
   }).flat();
 }
 
-function avoidRepeatedCuts(mains, options, rng) {
-  const used = new Set(mains.map(row => row.dishId));
-  for (let slot = 0; slot < mains.length; slot += 2) {
-    const dinner = (slot + 55) % 56;
-    if (!sameCut(mains[slot], mains[dinner])) continue;
-    const slots = randomize([slot, dinner], rng);
-    let changed = false;
-    for (const index of slots) {
-      const current = mains[index];
-      const companion = mains[index ^ 1];
-      const replacement = options[index].find(row => row.cutId !== current.cutId && !used.has(row.dishId) &&
-        creamy(row.mainStyle, companion.mainStyle) <= 1);
-      if (!replacement) continue;
-      used.delete(current.dishId);
-      used.add(replacement.dishId);
-      mains[index] = replacement;
-      changed = true;
-      break;
-    }
-    if (!changed) return false;
-  }
-  return true;
+const specialCut = row => /^(?:lagarto|coxao duro)$/.test(plain(row.cut));
+const mainKey = row => plain(row.dish).replace(/ \d+ g$/, '');
+const usesSauce = row => Boolean(row.mainSauce);
+
+export function nearbyMainConflicts(first, second, dayGap) {
+  const sameCut = first.cut === second.cut;
+  const sauce = first.mainSauce;
+  return [
+    ...(sameCut && dayGap <= (specialCut(first) ? 6 : 2) ? [first.cut] : []),
+    ...(sauce && dayGap <= 2 && sauce === second.mainSauce ? [sauce] : []),
+    ...(first.mainFormat && dayGap <= 6 && first.mainFormat === second.mainFormat ? [first.mainFormat] : []),
+  ];
 }
 
-const sameCut = (a, b) => a.ing === b.ing && a.cutId === b.cutId;
+function chooseMains(options) {
+  const mains = [];
+  const usedIds = new Set();
+  const usedNames = new Set();
+  const cutCounts = new Map();
+  const special = new Set();
+  let branches = 1600;
+  function fill(slot) {
+    if (slot === options.length) return true;
+    if (--branches < 0) return false;
+    const day = Math.floor(slot / 2);
+    const close = mains.slice(Math.max(0, (day - 6) * 2));
+    const week = mains.slice(Math.floor(day / 7) * 14);
+    const candidates = options[slot].filter(({row, key, sauce}) => {
+      if (usedIds.has(row.dishId) || usedNames.has(key) || (specialCut(row) && special.has(row.cut))) return false;
+      if (sauce && week.filter(usesSauce).length >= 7) return false;
+      if (slot % 2 && creamy(row.mainStyle, mains.at(-1).mainStyle) > 1) return false;
+      return close.every((earlier, index) => {
+        const gap = day - Math.floor((Math.max(0, (day - 6) * 2) + index) / 2);
+        return !nearbyMainConflicts(earlier, row, gap).length;
+      }) && (day < 22 || mains.slice(0, 14).every((earlier, index) =>
+        !nearbyMainConflicts(earlier, row, 28 - day + Math.floor(index / 2)).length));
+    }).map(candidate => ({
+      ...candidate,
+      weighted: candidate.score - (cutCounts.get(candidate.row.cut) ?? 0) * 0.8,
+    })).sort((a, b) => b.weighted - a.weighted);
+    for (const {row, key} of candidates) {
+      mains.push(row);
+      usedIds.add(row.dishId);
+      usedNames.add(key);
+      if (specialCut(row)) special.add(row.cut);
+      cutCounts.set(row.cut, (cutCounts.get(row.cut) ?? 0) + 1);
+      if (fill(slot + 1)) return true;
+      mains.pop();
+      usedIds.delete(row.dishId);
+      usedNames.delete(key);
+      special.delete(row.cut);
+      cutCounts.set(row.cut, cutCounts.get(row.cut) - 1);
+      if (branches < 0) break;
+    }
+    return false;
+  }
+  return fill(0) ? mains : null;
+}
 
 export function twoWhiteMeats(lunch, dinner) {
   return [lunch, dinner].every(row => ['frango', 'peixe'].includes(row.ing));
@@ -175,7 +218,8 @@ const sideFits = (main, side) => !overlap(main.mainBases, side.sideBases) &&
 function soupFits(main, side, soup) {
   if (overlap(main.mainBases, soup.soupBases) || overlap(side.sideBases, soup.soupBases)) return false;
   if (soup.soupStyle === 'cremoso' && (main.mainStyle === 'cremoso' || side.sideStyle === 'cremoso')) return false;
-  if (soup.soupId === 'canja' && main.ing === 'frango') return false;
+  if (/\b(?:canja|frango|galinha)\b/.test(plain(soup.soup))) return false;
+  if (overlap(side.sideBases, starches) && overlap(soup.soupBases, starches)) return false;
   return true;
 }
 
@@ -204,6 +248,11 @@ function menuScore(menu) {
       if (sourcesMatch) score += 1.5;
       if (row.day === day % 7) score += 0.75;
       if (row.soupSource === row.source && row.soupDay === row.day) score += 0.25;
+      if (row.soup) {
+        const previousSoup = menu[((day + 27) % 28) * 2 + 1];
+        score -= row.soupBases.filter(base => previousSoup.soupBases.includes(base)).length * 9;
+        score -= row.soupBases.filter(base => menu[day * 2].sideBases.includes(base)).length * 3;
+      }
       const prev = menu.slice(((day + 27) % 28) * 2, ((day + 27) % 28) * 2 + 2);
       if (prev.some(p => p.ing === row.ing && p.cutId === row.cutId)) score -= 2;
     }
@@ -216,81 +265,92 @@ function propose(rng, preferred, phase) {
   const options = plan.map((family, slot) => {
     const day = Math.floor(slot / 2) % 7;
     const meal = slot % 2 ? 'jantar' : 'almoco';
-    return rank(mainOptions[meal + family], row => {
-      const matchesDay = Number(row.day === day);
-      const alternate = row.ing === 'frango' ? /patinho|alcatra/.test(plain(row.sub)) : /peito|sobrecoxa/.test(plain(row.sub));
-      return matchesDay * 1.8 + Number(alternate) * 0.55 + Number(row.dishId === preferred?.[slot]?.dishId) * 30;
-    }, rng);
+    return mainOptions[meal + family].map(row => ({
+      row, key: mainKey(row), sauce: usesSauce(row),
+      score: Number(row.day === day) + Number(!usesSauce(row)) * 1.2
+        + Number(row.dishId === preferred?.[slot]?.dishId) * 10 + rng() * 6,
+    }));
   });
-  const lunchMains = uniqueMatch(options.filter((_, slot) => slot % 2 === 0), row => row.dishId, rng);
-  if (!lunchMains) return null;
-  const usedMains = new Set(lunchMains.map(row => row.dishId));
-  const dinnerMains = uniqueMatch(options.filter((_, slot) => slot % 2 === 1).map((choices, day) =>
-    choices.filter(row => !usedMains.has(row.dishId) && creamy(row.mainStyle, lunchMains[day].mainStyle) <= 1)), row => row.dishId, rng);
-  if (!dinnerMains) return null;
-  const mains = lunchMains.flatMap((row, day) => [row, dinnerMains[day]]);
-  if (!avoidRepeatedCuts(mains, options, rng)) return null;
+  const mains = chooseMains(options);
+  if (!mains) return null;
 
   const lunches = mains.filter((_, slot) => slot % 2 === 0);
   const dinners = mains.filter((_, slot) => slot % 2 === 1);
   const mainCreams = lunches.map((main, day) => creamy(main.mainStyle, dinners[day].mainStyle));
   if (mainCreams.some(count => count > 1)) return null;
-  const standaloneSides = entries.filter(side => !(side.sideBases.includes('maxixe') && side.sideBases.includes('quiabo')));
+  const standaloneSides = sideOptions.filter(side => !(side.sideBases.includes('maxixe') && side.sideBases.includes('quiabo')));
   const lunchSides = uniqueMatch(lunches.map((main, day) => rank(standaloneSides.filter(side =>
-    sideFits(main, side) && mainCreams[day] + creamy(side.sideStyle) <= 1),
+    sideFits(main, side) && !overlap(dinners[day].mainBases, side.sideBases) && mainCreams[day] + creamy(side.sideStyle) <= 1),
     side => sideScore(main, side) + Number(side.sideId === preferred?.[day * 2]?.sideId) * 30, rng)), side => side.sideId, rng);
   if (!lunchSides) return null;
   const used = new Set(lunchSides.map(side => side.sideId));
   const dinnerSides = uniqueMatch(dinners.map((main, index) => {
     const nearby = [...lunchSides[index].sideBases, ...lunchSides[(index + 1) % 28].sideBases];
     return rank(standaloneSides.filter(side => !used.has(side.sideId) && !overlap(side.sideBases, nearby) &&
-      sideFits(main, side) && !unpopularSidesConflict(lunchSides[index], side) &&
+      sideFits(main, side) && !overlap(lunches[index].mainBases, side.sideBases) && !unpopularSidesConflict(lunchSides[index], side) &&
       mainCreams[index] + creamy(lunchSides[index].sideStyle, side.sideStyle) <= 1),
       side => sideScore(main, side) + Number(side.sideId === preferred?.[index * 2 + 1]?.sideId) * 30, rng);
   }), side => side.sideId, rng);
   if (!dinnerSides) return null;
   const soups = uniqueMatch(dinners.map((main, index) => rank(soupOptions.filter(soup => soupFits(main, dinnerSides[index], soup) &&
-    mainCreams[index] + creamy(lunchSides[index].sideStyle, dinnerSides[index].sideStyle, soup.soupStyle) <= 1),
+    !overlap([...lunches[index].mainBases, ...lunchSides[index].sideBases], soup.soupBases) && mainCreams[index] + creamy(lunchSides[index].sideStyle, dinnerSides[index].sideStyle, soup.soupStyle) <= 1),
     soup => Number(soup.sourceKey === main.sourceKey) * 4 + Number(soup.soupId === preferred?.[index * 2 + 1]?.soupId) * 30,
     rng)), soup => soup.soupId, rng);
-  if (soups) improveSoupSequence(soups, dinners, lunchSides, dinnerSides, mainCreams);
+  if (soups) improveSoupSequence(soups, dinners, lunches, lunchSides, dinnerSides, mainCreams);
   if (!soups) return null;
   return lunches.flatMap((main, day) => [merge(main, lunchSides[day]), merge(dinners[day], dinnerSides[day], soups[day])]);
 }
 
-function improveSoupSequence(soups, dinners, lunchSides, dinnerSides, mainCreams) {
+function improveSoupSequence(soups, dinners, lunches, lunchSides, dinnerSides, mainCreams) {
   // Keep different soups throughout the cycle and reduce consecutive potato or leafy bases.
   const fits = (soup, day) => soupFits(dinners[day], dinnerSides[day], soup) &&
-    mainCreams[day] + creamy(lunchSides[day].sideStyle, dinnerSides[day].sideStyle, soup.soupStyle) <= 1;
+    !overlap([...lunches[day].mainBases, ...lunchSides[day].sideBases], soup.soupBases) && mainCreams[day] + creamy(lunchSides[day].sideStyle, dinnerSides[day].sideStyle, soup.soupStyle) <= 1;
   const penalty = () => soups.reduce((sum, soup, day) =>
-    sum + Number(soups[(day + 27) % 28].soupBases.some(base => soup.soupBases.includes(base))), 0);
+    sum + soup.soupBases.filter(base => soups[(day + 27) % 28].soupBases.includes(base)).length * 6
+        + soup.soupBases.filter(base => soups[(day + 26) % 28].soupBases.includes(base)).length, 0);
   let score = penalty();
-  for (let a = 0; a < soups.length && score; a++) {
-    if (!overlap(soups[a].soupBases, soups[(a + 27) % 28].soupBases) &&
-        !overlap(soups[a].soupBases, soups[(a + 1) % 28].soupBases)) continue;
-    for (let b = 0; b < soups.length; b++) {
-      const first = soups[a];
-      const second = soups[b];
-      if (a === b || !fits(first, b) || !fits(second, a)) continue;
-      [soups[a], soups[b]] = [second, first];
-      const next = penalty();
-      if (next < score) {
-        score = next;
-        break;
+  let improved = true;
+  while (improved && score) {
+    improved = false;
+    for (let a = 0; a < soups.length && score; a++) {
+      if (!overlap(soups[a].soupBases, soups[(a + 27) % 28].soupBases) &&
+          !overlap(soups[a].soupBases, soups[(a + 1) % 28].soupBases)) continue;
+      for (let b = 0; b < soups.length; b++) {
+        const first = soups[a];
+        const second = soups[b];
+        if (a === b || !fits(first, b) || !fits(second, a)) continue;
+        [soups[a], soups[b]] = [second, first];
+        const next = penalty();
+        if (next < score) {
+          score = next;
+          improved = true;
+          break;
+        }
+        [soups[a], soups[b]] = [first, second];
       }
-      [soups[a], soups[b]] = [first, second];
     }
   }
 }
 
 export function validate(menu) {
-  if (!Array.isArray(menu) || menu.length !== 56 || menu.some(row => !row?.dishId)) return false;
-  if (new Set(menu.map(row => row.dishId)).size !== 56 ||
+  if (!Array.isArray(menu) || menu.length !== 56 || menu.some((row, index) =>
+    !row?.dishId || !row.sideId || (index % 2 ? !row.soupId || typeof row.soup !== 'string' : row.soup))) return false;
+  if (new Set(menu.map(row => row.dishId)).size !== 56 || new Set(menu.map(mainKey)).size !== 56 ||
+      ['Lagarto', 'Coxão duro'].some(cut => menu.filter(row => row.cut === cut).length > 1) ||
       new Set(menu.map(row => row.sideId)).size !== 56 ||
       new Set(menu.filter(row => row.soup).map(row => row.soupId)).size !== 28) return false;
   return menu.every((row, index) => {
     const previous = menu[(index + 55) % 56];
     const fieldList = fields[row.meal];
+    const day = Math.floor(index / 2);
+    const nearby = Array.from({length: 7}, (_, gap) => {
+      const earlier = ((day + 28 - gap) % 28) * 2;
+      return [menu[earlier], menu[earlier + 1]].filter(other => other !== row)
+        .some(other => nearbyMainConflicts(other, row, gap).length);
+    });
+    const week = menu.slice(Math.floor(day / 7) * 14, (Math.floor(day / 7) + 1) * 14);
+    const otherMeal = menu[index ^ 1];
+    const lunch = menu[day * 2];
     const lastDaySameMeal = menu[(index + 54) % 56];
     const expectedMeal = index % 2 ? 'jantar' : 'almoco';
     const sameDayDinner = menu[index + 1];
@@ -303,9 +363,11 @@ export function validate(menu) {
       previousDay.some(item => item.sideBases.includes('quiabo'));
     return row.meal === expectedMeal && Boolean(familyNames[row.ing]) && (row.ing === 'peixe') === fishDay &&
       alternates && !consecutiveOkra && (expectedMeal === 'jantar' || (row.ing !== sameDayDinner.ing && !dailyIssues(row, sameDayDinner).length)) &&
-      !sameCut(row, previous) && !overlap(row.sideBases, previous.sideBases) &&
-      sideFits(row, row) && (row.meal !== 'jantar' || (soupFits(row, row, row) &&
-        !(row.soupBases.includes('batata') && lastDaySameMeal.soupBases.includes('batata')))) &&
+      !nearby.some(Boolean) && week.filter(usesSauce).length <= 7 && !overlap(row.sideBases, previous.sideBases) &&
+      sideFits(row, row) && !overlap(otherMeal.mainBases, row.sideBases) &&
+      (row.meal !== 'jantar' || (soupFits(row, row, row) &&
+        !overlap([...lunch.mainBases, ...lunch.sideBases], row.soupBases) &&
+        !overlap(row.soupBases, lastDaySameMeal.soupBases))) &&
       fieldList.every(([, ...keys]) => keys.every(key => typeof row[key] === 'string' && row[key].trim()));
   });
 }
@@ -338,16 +400,26 @@ export function replaceMeal(menu, slot, rng = Math.random) {
   const neighbors = [menu[(slot + 55) % 56], menu[(slot + 1) % 56]];
   const nearby = neighbors.flatMap(row => row.sideBases);
   const lastOfFormat = breastFormats.includes(current.cut) && !menu.some((row, i) => i !== slot && row.cut === current.cut);
+  const day = Math.floor(slot / 2);
   const options = rank(mainOptions[current.meal + current.ing].filter(row =>
     !usedDishes.has(row.dishId) && (!lastOfFormat || row.cut === current.cut) &&
-    !neighbors.some(neighbor => sameCut(row, neighbor))),
+    menu.every((other, index) => {
+      if (index === slot) return true;
+      const gap = Math.abs(Math.floor(index / 2) - day);
+      return !(specialCut(row) && other.cut === row.cut) &&
+        !nearbyMainConflicts(other, row, Math.min(gap, 28 - gap)).length;
+    })),
     row => Number(row.day === Math.floor(slot / 2) % 7) + Number(row.cutId !== current.cutId), rng);
+  const otherMeal = menu[slot ^ 1];
+  const neighboringSoups = [menu[((day + 27) % 28) * 2 + 1], menu[((day + 1) % 28) * 2 + 1]];
   for (const main of options) {
-    const sides = rank(entries.filter(side => !usedSides.has(side.sideId) && !overlap(side.sideBases, nearby) && sideFits(main, side)),
+    const sides = rank(sideOptions.filter(side => !usedSides.has(side.sideId) && !overlap(side.sideBases, nearby) && sideFits(main, side) && !overlap(otherMeal.mainBases, side.sideBases)),
       side => sideScore(main, side), rng);
     for (const side of sides) {
       const soup = current.soup
-        ? rank(soupOptions.filter(soup => !usedSoups.has(soup.soupId) && soupFits(main, side, soup)),
+        ? rank(soupOptions.filter(soup => !usedSoups.has(soup.soupId) && soupFits(main, side, soup) &&
+          !overlap([...otherMeal.mainBases, ...otherMeal.sideBases], soup.soupBases) &&
+          neighboringSoups.every(other => !overlap(other.soupBases, soup.soupBases))),
           soup => Number(soup.sourceKey === main.sourceKey) * 4, rng)[0]
         : null;
       if (current.soup && !soup) continue;

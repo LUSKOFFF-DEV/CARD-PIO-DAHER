@@ -1,4 +1,4 @@
-import {desserts} from './sobremesas-catalogo.mjs?v=1';
+import {desserts} from './sobremesas-catalogo.mjs?v=variedade-1';
 import {days, fruitFamilies, menuRows, normal} from './frutas-analise.mjs?v=revisao-nutri-1';
 import {rows as juiceRows} from './sucos-analise.mjs?v=simples-1';
 
@@ -43,7 +43,7 @@ function recipeInfo(name, grams) {
   const flavors = unique([...fruit,
     ...Object.entries({
       Cacau:/chocolate|brigadeiro|prestigio/, 'Café':/cafe/, 'Leite Ninho':/\bninho\b/,
-      Caramelo:/caramelo/, Baunilha:/baunilha/, Milho:/pamonha/, 'Doce de leite':/doce de leite/
+      Caramelo:/caramelo/, Baunilha:/baunilha/, 'Doce de leite':/doce de leite/
     }).flatMap(([label, pattern]) => pattern.test(text) ? [label] : [])
   ]);
   const identity = text.replace(/^cheesecake com calda de morango$/, 'cheesecake de morango');

@@ -1,34 +1,47 @@
-import {cycleKey, readStoredCycle} from './armazenamento.mjs';
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=desjejum-1';
+import {cycleKey, readStoredCycle, revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=desjejum-1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
-import {dessertRecipe} from './receitas-sobremesas.mjs?v=1';
+import {dessertRecipe} from './receitas-sobremesas.mjs?v=variedade-1';
 import {downloadRecipes,recipeMenu,recipePrint,weeklyRecipes} from './receitas-semana.mjs?v=1';
 import {createCycle as defaultFruits} from './frutas-analise.mjs?v=revisao-nutri-1';
 import {createJuiceCycle, decodeFruitSources, decodeJuice} from './sucos-analise.mjs?v=simples-1';
 import {
   analyzeDesserts, createDesserts, days, decodeDesserts, dessertDiets, encodeDesserts, fixedLabel,
   formatDay, recipeCount, referencesByDay, replaceDessertWeek
-} from './sobremesas-analise.mjs?v=3';
+} from './sobremesas-analise.mjs?v=variedade-1';
 
 const $ = selector => document.querySelector(selector);
-const key = 'cardapio-snd:sobremesas:1';
+const key = revisedCycleKeys.sobremesas;
 const fruitKey = 'cardapio-snd:frutas:1';
 const juiceKey = 'cardapio-snd:sucos:1';
 const everyDay = days.map((_,i) => i);
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const option = (value,name) => `<option value="${escape(value)}">${escape(name)}</option>`;
-const shared = await readSharedCycle('sobremesas', decodeDesserts);
+const shared = await readSharedCycle('sobremesas', (saved, snapshots) => {
+  if (!Array.isArray(saved) || saved.length !== 28) return null;
+  const fruits = decodeFruitSources(snapshots.frutas) ?? defaultFruits();
+  const juices = decodeJuice(snapshots.sucos) ?? createJuiceCycle(fruits);
+  const refs = referencesByDay(fruits, juices);
+  const cycle = decodeDesserts(saved);
+  return cycle && !analyzeDesserts(cycle, refs).cross.length ? cycle : createDesserts(refs);
+});
 
 function references() {
-  if (shared) return referencesByDay(decodeFruitSources(shared.snapshots.frutas) ?? [], decodeJuice(shared.snapshots.sucos));
+  if (shared) {
+    const fruits = decodeFruitSources(shared.snapshots.frutas) ?? defaultFruits();
+    const juices = decodeJuice(shared.snapshots.sucos) ?? createJuiceCycle(fruits);
+    return referencesByDay(fruits, juices);
+  }
   const fruit = readStoredCycle(fruitKey, decodeFruitSources) ?? defaultFruits();
   const juice = readStoredCycle(juiceKey, decodeJuice) ?? createJuiceCycle(fruit);
   return referencesByDay(fruit, juice);
 }
 
 let activeReferences = references();
-let cycle = shared?.cycle ?? readStoredCycle(key, decodeDesserts) ?? createDesserts(activeReferences);
+const storedCycle = readStoredCycle(key, decodeDesserts);
+let cycle = shared?.cycle ?? (storedCycle && !analyzeDesserts(storedCycle, activeReferences).cross.length
+  ? storedCycle : createDesserts(activeReferences));
 const canEdit = installEditingLock(shared);
 let previous = null;
 let week = 0;

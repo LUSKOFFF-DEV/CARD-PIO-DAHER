@@ -1,5 +1,8 @@
 // Sobremesas do almoço registradas nas quatro dietas que compartilham o preparo.
 export const desserts = [
+  ["Creme de coco", null],
+  ["Creme de baunilha", null],
+  ["Pudim de coco", null],
   [
     "Bavaroise de maracujá",
     100
@@ -117,7 +120,7 @@ export const desserts = [
     null
   ],
   [
-    "Pamonha de colher",
+    "Verrine de uva",
     null
   ],
   [

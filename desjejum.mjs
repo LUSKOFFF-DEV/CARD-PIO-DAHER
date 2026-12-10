@@ -1,5 +1,5 @@
 import {breakfast} from './desjejum-dados.mjs?v=2';
-import {readSharedCycle} from './compartilhar.mjs?v=desjejum-padrao-1';
+import {readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-padrao-1';
 import {recipeWeeksToOds} from './ods-daher.mjs?v=desjejum-vertical-1';
 

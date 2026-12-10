@@ -1,4 +1,4 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=desjejum-1';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {cycleKey, readStoredCycle} from './armazenamento.mjs';
 import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=desjejum-1';
 import {analyze, createCycle, days, mealNames, menuRows, normal, optionsByWeek, replaceWeek, sameDayCoverage, sameDayMatches} from './frutas-analise.mjs?v=revisao-nutri-1';

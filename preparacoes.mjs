@@ -72,6 +72,8 @@ function mainName(row, cut) {
     return upperFirst(proteinName(name)
       .replace(/^patinho em (cubos|iscas) (grelhad|cozid|acebolad|gratinad)a\b/, 'patinho em $1 $2o')
       .replace(/^patinho em cubos molho\b/, 'patinho em cubos ao molho')
+      .replace(/^carne assada \(refogado de cebola em lascas na manteiga\)$/, 'carne assada acebolada')
+      .replace(/^(patinho em (?:cubos|iscas) grelhado) acebolada\b/, '$1 acebolado')
       .replace(/^bife de alcatra de panela\b/, 'bife de alcatra na panela')
       .replace(/^almôndega ao sugo\b/, 'almôndegas ao sugo'));
   }
@@ -86,6 +88,7 @@ function mainName(row, cut) {
 function removeSeparateSauce(text) {
   return text
     .replace(/,?\s*(?:para 7C\s*)?\((?:deixar (?:um )?)?molho [^()]+ [aà] parte\)/giu, '')
+    .replace(/\s*\(fazer na panela[^)]*\)/giu, '')
     .replace(/\s+deixar (?:um )?molho .+ [aà] parte(?=\s*(?:\d+\s*g)?$)/giu, '')
     .trim();
 }

@@ -1,11 +1,11 @@
-import {installSharing, readSharedCycle} from './compartilhar.mjs?v=desjejum-1';
-import {cycleKey, readStoredCycle} from './armazenamento.mjs';
+import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1';
+import {cycleKey, readStoredCycle, revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
 import {installEditingLock, saveInitialCycle} from './trava-edicao.mjs?v=desjejum-1';
-import {analyze, catalogFlags, days, defaultDiet, dietOptions, generate, readCycle, serializeCycle, weekEntries} from './lanches-analise.mjs?v=2';
+import {analyze, catalogFlags, days, defaultDiet, dietOptions, generate, publishedSnacks, readCycle, serializeCycle, weekEntries} from './lanches-analise.mjs?v=variedade-1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=saladas-1';
 
 const $ = selector => document.querySelector(selector);
-const legacyKey = 'cardapio-snd:lanche-da-tarde:1';
+const legacyKey = revisedCycleKeys.lanches;
 const storageKey = cycleKey(legacyKey);
 const allDays = days.map((_, index) => index);
 const escape = value => value.replace(/[&<>"']/g, char => ({
@@ -13,8 +13,8 @@ const escape = value => value.replace(/[&<>"']/g, char => ({
 }[char]));
 const option = (value, text = value) => `<option value="${escape(value)}">${escape(text)}</option>`;
 let week = 0;
-const shared = await readSharedCycle('lanches', readCycle);
-let cycle = shared?.cycle ?? readLocal() ?? generate();
+const shared = await readSharedCycle('lanches', saved => readCycle(saved) ?? (Array.isArray(saved) && saved.length === 28 ? publishedSnacks() : null));
+let cycle = shared?.cycle ?? readLocal() ?? publishedSnacks();
 let previous = null;
 let statusTimeout;
 

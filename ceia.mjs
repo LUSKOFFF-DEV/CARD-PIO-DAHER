@@ -1,13 +1,13 @@
-import {cycleKey,readStoredCycle} from './armazenamento.mjs';
-import {installSharing,readSharedCycle} from './compartilhar.mjs?v=desjejum-1';
+import {cycleKey,readStoredCycle,revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
+import {installSharing,readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {installEditingLock,saveInitialCycle} from './trava-edicao.mjs?v=desjejum-1';
 import {weeklyTablesToOds} from './ods-daher.mjs?v=frutas-2';
 import {ceiaRecipe} from './receitas-ceia.mjs?v=1';
 import {downloadRecipes,recipeMenu,recipePrint,weeklyRecipes} from './receitas-semana.mjs?v=1';
 import {createCycle as defaultFruits} from './frutas-analise.mjs?v=revisao-nutri-1';
 import {createJuiceCycle,decodeFruitSources,decodeJuice} from './sucos-analise.mjs?v=simples-1';
-import {createDesserts,decodeDesserts,referencesByDay} from './sobremesas-analise.mjs?v=3';
-import {readCycle as decodeSnacks} from './lanches-analise.mjs?v=2';
+import {createDesserts,decodeDesserts,referencesByDay} from './sobremesas-analise.mjs?v=variedade-1';
+import {publishedSnacks,readCycle as decodeSnacks} from './lanches-analise.mjs?v=variedade-1';
 import {
   analyzeCeia,ceiaDiets,ceiaReferences,createCeia,days,decodeCeia,encodeCeia,formatDay,poolSizes,replaceCeiaWeek
 } from './ceia-analise.mjs?v=1';
@@ -15,8 +15,8 @@ import {
 const $=selector=>document.querySelector(selector);
 const key='cardapio-snd:ceia:1';
 const keys={
-  frutas:'cardapio-snd:frutas:1', sucos:'cardapio-snd:sucos:1', lanches:'cardapio-snd:lanche-da-tarde:1',
-  sobremesas:'cardapio-snd:sobremesas:1'
+  frutas:'cardapio-snd:frutas:1', sucos:'cardapio-snd:sucos:1', lanches:revisedCycleKeys.lanches,
+  sobremesas:revisedCycleKeys.sobremesas
 };
 const weekdays=days.map((_,i)=>i);
 const escape=text=>String(text).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -27,12 +27,12 @@ function getReferences() {
   if(shared){
     const snapshots=shared.snapshots;
     return ceiaReferences({fruits:decodeFruitSources(snapshots.frutas)??[],juices:decodeJuice(snapshots.sucos),
-      snacks:decodeSnacks(snapshots.lanches),desserts:decodeDesserts(snapshots.sobremesas)});
+      snacks:decodeSnacks(snapshots.lanches)??publishedSnacks(),desserts:decodeDesserts(snapshots.sobremesas)});
   }
   const fruits=readStoredCycle(keys.frutas,decodeFruitSources)??defaultFruits();
   const juices=readStoredCycle(keys.sucos,decodeJuice)??createJuiceCycle(fruits);
   const desserts=readStoredCycle(keys.sobremesas,decodeDesserts)??createDesserts(referencesByDay(fruits,juices));
-  return ceiaReferences({fruits,juices,desserts,snacks:readStoredCycle(keys.lanches,decodeSnacks)});
+  return ceiaReferences({fruits,juices,desserts,snacks:readStoredCycle(keys.lanches,decodeSnacks)??publishedSnacks()});
 }
 
 let references=getReferences();

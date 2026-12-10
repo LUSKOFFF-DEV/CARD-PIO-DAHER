@@ -1,14 +1,20 @@
-import {catalog} from './catalog.mjs?v=molhos-1';
-import {dailyIssues, days, familyNames, mealNames} from './generator.mjs?v=revisao-nutri-1';
+import {dailyIssues, days, familyNames, mealCatalog, mealNames, nearbyMainConflicts} from './generator.mjs?v=variedade-1';
 
 const sideIngredients = {
   Arroz: /\barroz\b/,
   Abóbora: /\babobora\b/,
   Abobrinha: /\babobrinha\b/,
+  Beterraba: /\bbeterraba\b/,
+  Repolho: /\brepolho\b/,
+  Espinafre: /\bespinafre\b/,
+  'Grão-de-bico': /\bgrao[ -]de[ -]bico\b/,
+  Feijão: /\bfeijao\b/,
+  Lentilha: /\blentilha\b/,
+  Couve: /\bcouve(?![ -]flor)\b/,
   Banana: /\bbanana\b/,
   Batata: /\bbatatas?(?![ -](?:doce|baroa)\b)\b/,
   'Batata-doce': /\bbatata[ -]doce\b/,
-  'Batata-baroa': /\bbaroa\b/,
+  'Mandioquinha': /\b(?:baroa|mandioquinha)\b/,
   Berinjela: /\bberinjela\b/,
   Brócolis: /\bbrocolis\b/,
   Cenoura: /\bcenoura\b/,
@@ -20,10 +26,10 @@ const sideIngredients = {
   Massa: /\b(macarrao|espaguete|massa|padre-nosso)\b/,
   Maxixe: /\bmaxixe\b/,
   Palmito: /\bpalmito\b/,
-  Milho: /\b(milho|polenta|cuscuz)\b/,
+  Milho: /\b(milho|polenta|cuscuz|fuba)\b/,
   Pimentão: /\bpiment(ao|oes)\b/,
   Quiabo: /\bquiabo\b/,
-  Tomate: /\b(tomate|sugo)\b/,
+  Tomate: /\b(tomate|sugo|pomodoro)\b/,
   Vagem: /\bvagem\b/
 };
 const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -34,6 +40,8 @@ const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;',
 
 export function ingredientsOf(label = '') {
   const text = plain(label ?? '');
+  if (/^caldo verde/.test(text)) return ['Batata', 'Couve'];
+  if (/^ratatouille/.test(text)) return ['Abobrinha', 'Berinjela', 'Tomate', 'Pimentão'];
   return Object.entries(sideIngredients).filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
 }
 
@@ -46,10 +54,10 @@ function catalogCount(rows) {
 }
 
 export const catalogSummary = {
-  ...catalogCount(catalog),
-  sources: countDifferent(catalog, 'source'),
-  rows: catalog.length,
-  byMeal: Object.keys(mealNames).map(meal => ({meal, ...catalogCount(catalog.filter(row => row.meal === meal))}))
+  ...catalogCount(mealCatalog),
+  sources: countDifferent(mealCatalog, 'source'),
+  rows: mealCatalog.length,
+  byMeal: Object.keys(mealNames).map(meal => ({meal, ...catalogCount(mealCatalog.filter(row => row.meal === meal))}))
 };
 
 function preparationSummary(rows, field) {
@@ -96,6 +104,11 @@ export function auditMenu(menu, {week = null, meal = 'all'} = {}) {
   const groupedMeals = Object.keys(mealNames).map(meal => rows.filter(({row}) => row.meal === meal));
   const sameMealPairs = groupedMeals.flatMap(adjacent);
   const successive = adjacent(rows);
+  const nearbyPairs = rows.flatMap((first, index) => rows.slice(index + 1).flatMap(second => {
+    const distance = Math.floor(second.slot / 2) - Math.floor(first.slot / 2);
+    const gap = week === null ? Math.min(distance, 28 - distance) : distance;
+    return gap <= 6 ? [{first, second, gap}] : [];
+  }));
   const dailyPairs = meal === 'all' ? successive.filter(([a, b]) =>
     Math.floor(a.slot / 2) === Math.floor(b.slot / 2)) : [];
   const repeatFamily = (a, b) => a.row.ing === b.row.ing ? [familyNames[a.row.ing]] : [];
@@ -123,7 +136,12 @@ export function auditMenu(menu, {week = null, meal = 'all'} = {}) {
     rotationByDay: rotation(dailyPairs, repeatFamily),
     rotationByCut: rotation(successive, (a, b) =>
       cutName(a.row) === cutName(b.row) ? [cutName(a.row)] : []),
-    rotationBySide: sideRotation
+    rotationBySide: sideRotation,
+    nearbyCount: nearbyPairs.length,
+    nearbyMains: nearbyPairs.flatMap(({first, second, gap}) => {
+      const labels = nearbyMainConflicts(first.row, second.row, gap);
+      return labels.length ? [{first, second, labels}] : [];
+    }),
   };
 }
 
@@ -154,7 +172,7 @@ function chart(title, series, total, description, kind) {
 }
 
 const readableList = new Intl.ListFormat('pt-BR');
-const starches = new Set(['Arroz', 'Batata', 'Batata-doce', 'Batata-baroa', 'Inhame', 'Mandioca', 'Massa', 'Milho']);
+const starches = new Set(['Arroz', 'Batata', 'Batata-doce', 'Mandioquinha', 'Inhame', 'Mandioca', 'Massa', 'Milho']);
 const withSauce = value => /\b(?:molho|creme|sugo|pomodoro|fricasse|estrogonofe)\b/.test(plain(value));
 
 function reviewMenu(groups) {
@@ -266,6 +284,12 @@ export function analysisMarkup(data) {
       <h3 id="rotation-heading">Como as opções se alternam</h3>
       <p class="analysis-note">Cada comparação responde a uma pergunta. Uma receita pode aparecer só uma vez e, ainda assim, repetir o corte ou o ingrediente em outros dias.</p>
       ${shiftSummary(data.byMeal)}
+      <div class="rotation-example">
+        <h4>Cortes, molhos e tipos de preparo em dias próximos</h4>
+        <p class="analysis-note">Compara almoço e jantar no mesmo dia e nos dois dias seguintes. Lagarto, coxão duro e preparos como panqueca, quibe e rocambole são verificados em até seis dias. No ciclo completo, inclui a passagem da semana 4 para a semana 1.</p>
+        ${rotationRow('Repetições em dias próximos', 'Abra os detalhes para ver os dias e o que se repetiu.',
+          {total: data.nearbyCount, changed: data.nearbyCount - data.nearbyMains.length, matches: data.nearbyMains})}
+      </div>
       <div class="rotation-examples">
         ${data.selectedMeal === 'all' ? rotationRow('Almoço × jantar no mesmo dia',
           'Exemplo: segunda no almoço e segunda no jantar. Compara a família da proteína.', data.rotationByDay) : ''}
@@ -306,8 +330,8 @@ export function analysisMarkup(data) {
 
 export function catalogMarkup() {
   const {sources, rows, dishes, sides, soups, byMeal} = catalogSummary;
-  return `<details class="catalog-details"><summary>Catálogo de referência · ${sources} planilhas</summary>
-    <p>${rows} registros de referência das abas de almoço e jantar. Nomes equivalentes foram agrupados. Algumas linhas contribuem somente com guarnição ou sopa.</p>
+  return `<details class="catalog-details"><summary>Catálogo de referência · ${sources} fontes</summary>
+    <p>${rows} registros de referência das planilhas e da revisão do ciclo. Nomes equivalentes foram agrupados. Algumas linhas contribuem somente com guarnição ou sopa.</p>
     <table>
       <thead><tr><th scope="col">Recorte</th><th scope="col">Pratos</th><th scope="col">Guarnições</th><th scope="col">Sopas</th></tr></thead>
       <tbody>

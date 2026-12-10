@@ -1,4 +1,4 @@
-import {snackGroups} from './lanches-catalogo.mjs?v=1';
+import {snackGroups} from './lanches-catalogo.mjs?v=variedade-1';
 
 export const days = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
 export const defaultDiet = 'Sem restrição';
@@ -18,7 +18,7 @@ function typeOf(title) {
     [/^biscoito|^cookie|^sequilho/, 'Biscoitos e sequilhos'], [/^rosca|^cinnamon/, 'Roscas e pães doces'],
     [/^salada de frutas|^fruta |^(?:trinca|duo) de |^banana|^acai/, 'Frutas e açaí'],
     [/^iogurte|^smoothie/, 'Iogurtes e smoothies'], [/^torrada/, 'Torradas'],
-    [/^arroz doce/, 'Arroz-doce'], [/^kibe/, 'Quibes'],
+    [/^[kq]u?ibe/, 'Quibes'],
   ];
   return rules.find(([rule]) => rule.test(name))?.[1] ?? 'Outras preparações';
 }
@@ -104,6 +104,7 @@ export function analyze(cycle, diet, week = null) {
   const weeks = new Map();
   let missing = 0;
   const checks = [];
+  const distance = day => (day + totalDays) % totalDays;
 
   for (let day = first; day < end; day += 1) {
     const weekNumber = Math.floor(day / days.length) + 1;
@@ -119,10 +120,11 @@ export function analyze(cycle, diet, week = null) {
     preparations.get(entry.title).push(where);
     types.set(entry.type, (types.get(entry.type) ?? 0) + 1);
     for (let gap = 1; gap <= 3; gap += 1) {
-      const prior = recent.get(day - gap);
-      if (!prior || prior.type !== entry.type) continue;
+      const past = distance(day - gap);
+      const prior = week === null ? cycle[past].entries.get(diet) : recent.get(past);
+      if (!prior || prior.pending || prior.type !== entry.type) continue;
       const pair = {
-        first: dayLabel(day - gap), second: where, gap, type: entry.type,
+        first: dayLabel(past), second: where, gap, type: entry.type,
         recipe: prior.title === entry.title ? entry.title : '',
       };
       (gap === 1 ? adjacent : nearby).push(pair);
@@ -177,8 +179,10 @@ function generateAnchors(previous, week, random) {
       const group = choices[Math.floor(day / days.length)];
       const neighbors = [];
       for (let gap = 1; gap <= 3; gap += 1) {
-        if (cycle[day - gap]) neighbors.push([cycle[day - gap], gap]);
-        if (cycle[day + gap]) neighbors.push([cycle[day + gap], gap]);
+        const earlier = cycle[(day - gap + totalDays) % totalDays];
+        const later = cycle[(day + gap) % totalDays];
+        if (earlier) neighbors.push([earlier, gap]);
+        if (later) neighbors.push([later, gap]);
       }
       let selection = null;
       let rank = Infinity;
@@ -225,8 +229,8 @@ function completeCycle(anchors, previous, week, random, preserve = false) {
       const original = anchors[day].entries.get(diet);
       const neighbors = [];
       for (let gap = 1; gap <= 3; gap += 1) {
-        const earlier = menus[day - gap]?.get(diet);
-        const later = menus[day + gap]?.get(diet);
+        const earlier = menus[(day - gap + totalDays) % totalDays].get(diet);
+        const later = menus[(day + gap) % totalDays].get(diet);
         if (earlier) neighbors.push([earlier, gap]);
         if (later) neighbors.push([later, gap]);
       }
@@ -260,3 +264,24 @@ export function generate(previous = null, week = null, random = Math.random) {
   return anchors ? completeCycle(anchors, previous, week, random) : null;
 }
 
+
+export function publishedSnacks() {
+  let seed = 20261210;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  let best = null;
+  let bestScore = Infinity;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const cycle = generate(null, null, random);
+    if (!cycle) continue;
+    const {distinct, adjacent, nearby} = analyze(cycle, defaultDiet);
+    const score = (totalDays - distinct) * 100 + adjacent.length * 30 + nearby.length;
+    if (score < bestScore) {
+      best = cycle;
+      bestScore = score;
+    }
+  }
+  return best;
+}

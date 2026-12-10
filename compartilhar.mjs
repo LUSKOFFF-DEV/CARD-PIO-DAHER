@@ -1,13 +1,13 @@
-import {cycleKey} from './armazenamento.mjs';
+import {cycleKey, revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
 
 const sections = {
-  almoco: {key: 'cardapio-snd:ciclo:1', label: 'Almoço e jantar'},
+  almoco: {key: revisedCycleKeys.almoco, label: 'Almoço e jantar'},
   frutas: {key: 'cardapio-snd:frutas:1', label: 'Frutas'},
   sucos: {key: 'cardapio-snd:sucos:1', label: 'Sucos'},
-  sobremesas: {key: 'cardapio-snd:sobremesas:1', label: 'Sobremesas'},
+  sobremesas: {key: revisedCycleKeys.sobremesas, label: 'Sobremesas'},
   ceia: {key: 'cardapio-snd:ceia:1', label: 'Ceia'},
   saladas: {key: 'cardapio-snd:saladas:1', label: 'Saladas'},
-  lanches: {key: 'cardapio-snd:lanche-da-tarde:1', label: 'Lanche da tarde'},
+  lanches: {key: revisedCycleKeys.lanches, label: 'Lanche da tarde'},
   dietetica: {key: 'cardapio-snd:dietetica:1', label: 'Dietética'},
   desjejum: {label: 'Desjejum'},
   medicos: {key: 'cardapio-snd:medicos:1', label: 'Médicos'},
@@ -75,7 +75,7 @@ export async function readSharedCycle(key, decode) {
   try {
     const token = params.get('ciclo');
     const cycles = await decodeToken(token);
-    const cycle = decode(cycles[key]);
+    const cycle = decode(cycles[key], cycles);
     if (!cycle) throw Error('Aba sem ciclo válido');
     return {token, cycle, keys: Object.keys(cycles), snapshots: cycles};
   } catch {
@@ -99,12 +99,23 @@ async function collectCycles(current, getCycle) {
     try {
       const raw = localStorage.getItem(cycleKey(section.key)) ?? localStorage.getItem(section.key);
       const stored = JSON.parse(raw);
-      if (!Array.isArray(stored)) continue;
       if (id === 'almoco') {
-        const {decodeMeals, reviseMeals} = await import('./generator.mjs?v=revisao-nutri-1');
+        const {decodeMeals, reviseMeals} = await import('./generator.mjs?v=variedade-1');
         const cycle = reviseMeals(decodeMeals(stored));
         if (cycle) cycles[id] = cycle;
+      } else if (id === 'lanches') {
+        const {publishedSnacks, readCycle, serializeCycle} = await import('./lanches-analise.mjs?v=variedade-1');
+        const cycle = readCycle(stored) ?? publishedSnacks();
+        if (cycle) cycles[id] = serializeCycle(cycle);
+      } else if (id === 'sobremesas') {
+        const {createDesserts, decodeDesserts, encodeDesserts, referencesByDay} = await import('./sobremesas-analise.mjs?v=variedade-1');
+        const {decodeJuice, decodeFruitSources, createJuiceCycle} = await import('./sucos-analise.mjs?v=simples-1');
+        const fruits = decodeFruitSources(cycles.frutas) ?? (await import('./frutas-analise.mjs?v=revisao-nutri-1')).createCycle();
+        const juices = decodeJuice(cycles.sucos) ?? createJuiceCycle(fruits);
+        const cycle = decodeDesserts(stored) ?? createDesserts(referencesByDay(fruits, juices));
+        if (cycle) cycles[id] = encodeDesserts(cycle);
       } else if (id === 'sucos') {
+        if (!Array.isArray(stored)) continue;
         const {decodeJuice, decodeFruitSources, createJuiceCycle, encodeJuice} = await import('./sucos-analise.mjs?v=simples-1');
         let cycle = decodeJuice(stored);
         if (!cycle) {
@@ -113,7 +124,7 @@ async function collectCycles(current, getCycle) {
           cycle = createJuiceCycle(fruit);
         }
         if (cycle) cycles[id] = encodeJuice(cycle);
-      } else {
+      } else if (Array.isArray(stored)) {
         cycles[id] = stored;
       }
     } catch {

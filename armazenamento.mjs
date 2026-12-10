@@ -1,3 +1,9 @@
+export const revisedCycleKeys = {
+  almoco: 'cardapio-snd:ciclo:2',
+  lanches: 'cardapio-snd:lanche-da-tarde:2',
+  sobremesas: 'cardapio-snd:sobremesas:2',
+};
+
 export const cycleKey = legacyKey => legacyKey.replace('cardapio-snd:', 'gerador-cardapio:');
 
 export function readStoredCycle(legacyKey, decode) {

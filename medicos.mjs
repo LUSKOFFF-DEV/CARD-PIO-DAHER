@@ -1,5 +1,5 @@
 import {cycleKey,readStoredCycle} from './armazenamento.mjs';
-import {installSharing,readSharedCycle} from './compartilhar.mjs?v=desjejum-padrao-1';
+import {installSharing,readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {installEditingLock,saveInitialCycle} from './trava-edicao.mjs?v=desjejum-padrao-1';
 import {recipeWeeksToOds} from './ods-daher.mjs?v=desjejum-padrao-1';
 import {downloadRecipes,recipeMenu,recipePrint,weeklyRecipes} from './receitas-semana.mjs?v=1';
