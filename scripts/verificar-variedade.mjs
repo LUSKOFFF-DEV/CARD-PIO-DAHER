@@ -31,6 +31,7 @@ assert.deepEqual(nearbyMainConflicts(
 for (let week = 0; week < 4; week++) {
   const meals = menu.slice(week * 14, week * 14 + 14);
   assert.ok(meals.filter(row => row.mainSauce).length <= 7);
+  assert.ok(sauceList(meals).every(row => !row.name.includes('confirmar')));
   assert.ok(sauceList(meals).every(row => !/\b(?:creme de leite|leite(?! de coco)|manteiga|muçarela|parmesão)(?! zero lactose)\b/iu.test(row.products)));
 }
 

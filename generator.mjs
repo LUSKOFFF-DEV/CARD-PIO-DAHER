@@ -1,7 +1,7 @@
 import {catalog} from './catalog.mjs?v=molhos-1';
 import {reviewEntries} from './catalogo-revisao.mjs';
 import {sauceFamily} from './molhos.mjs?v=variedade-1';
-import {normalizeMeal} from './preparacoes.mjs?v=revisao-nutri-1';
+import {normalizeMeal} from './preparacoes.mjs?v=variedade-1';
 
 export const days = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
 export const mealNames = {almoco: 'Almoço', jantar: 'Jantar'};

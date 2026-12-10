@@ -139,7 +139,8 @@ export function normalizeMeal(row) {
   }
   names.sub = sentence(row.sub).split(' / ').map(option =>
     applyPortion(upperFirst(proteinName(option)
-      .replace(/^(patinho em (?:cubos|iscas)|filé de peito em (?:cubos|iscas)) (grelhad|cozid|acebolad)a\b/, '$1 $2o')), 'sub')).join(' / ');
+      .replace(/^(patinho em (?:cubos|iscas)|filé de peito em (?:cubos|iscas)) (grelhad|cozid|acebolad)a\b/, '$1 $2o')
+      .replace(/ao molho(?= \d+ g$|$)/, 'ao molho de cebola')), 'sub')).join(' / ');
   return names;
 }
 
