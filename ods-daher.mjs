@@ -1,5 +1,6 @@
+import {nomesDeProducao} from './nomes-ingredientes.mjs';
 import {days, mealFields, mealNames} from './generator.mjs?v=variedade-1';
-import {productionNote, productionPanels} from './producao-semanal.mjs?v=fichas-1';
+import {productionNote, productionPanels} from './producao-semanal.mjs?v=baroa-1';
 
 const mime = 'application/vnd.oasis.opendocument.spreadsheet';
 const xmlStart = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -52,7 +53,7 @@ function sheet(menu, week) {
       const kind = keys[0] === 'cut' ? 'Cut' : keys[0] === 'soup' ? 'Soup' : '';
       for (const [i, key] of keys.entries()) {
         rows += row(cell(i === 0 ? (kind === 'Cut' ? label.toLocaleUpperCase('pt-BR') : label) : '', kind ? kind + 'Header' : 'Label') +
-          meals.map(entry => cell(entry[key].replace(/(\d) g\b/g, '$1\u00a0g'),
+          meals.map(entry => cell(nomesDeProducao(entry[key]).replace(/(\d) g\b/g, '$1\u00a0g'),
             kind || (key === 'dish' ? 'Dish' : 'Text'))).join(''));
       }
     }

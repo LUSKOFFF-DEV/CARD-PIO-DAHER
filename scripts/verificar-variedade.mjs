@@ -1,3 +1,4 @@
+import {nomesDeProducao} from '../nomes-ingredientes.mjs';
 import assert from 'node:assert/strict';
 import {auditMenu} from '../analysis.mjs';
 import {decodeMeals, nearbyMainConflicts, reviseMeals, validate} from '../generator.mjs';
@@ -40,7 +41,7 @@ for (let week = 0; week < 4; week++) {
       ['soup', 'Sopas'], ['rice', 'Acompanhamentos'], ['beans', 'Acompanhamentos']
     ]) {
       for (const option of meal[field]?.split(' / ') ?? []) {
-        const name = option.replace(/\s+\d+\s*g\b/gi, '').trim();
+        const name = nomesDeProducao(option.replace(/\s+\d+\s*g\b/gi, '').trim());
         const entry = groups.get(title).find(recipe => recipe.dish === name && recipe.uses.includes(call));
         assert.ok(entry?.products, name + ' · ' + call);
         assert.doesNotMatch(entry.products, /confirmar|couve-manteiga zero lactose|\d+\s*g\b/i);
@@ -57,6 +58,17 @@ const italian = productionPanels(menu.slice(0, 14)).flat()
   .find(group => group.title === 'Pratos principais').entries.find(entry => entry.dish === 'Sobrecoxa à italiana');
 assert.deepEqual(italian.uses, ['Seg J']);
 assert.equal(italian.products, 'Sobrecoxa, tomate, cebola, alho, manjericão, orégano, azeite, sal');
+
+const aliases = 'Batata-baroa (mandioquinha)';
+assert.equal(nomesDeProducao('Mandioquinha'), aliases);
+assert.equal(nomesDeProducao(aliases), aliases);
+assert.equal(nomesDeProducao('Batata baroa (mandioquinha)'), aliases);
+assert.equal(nomesDeProducao('Purê de batata inglesa e baroa'), 'Purê de batata inglesa e batata-baroa (mandioquinha)');
+assert.equal(nomesDeProducao('Mandioca e batata inglesa'), 'Mandioca e batata inglesa');
+const patinho = productionPanels(menu.slice(0, 14)).flat().flatMap(group => group.entries)
+  .find(entry => /patinho em cubos ensopado/i.test(entry.dish));
+assert.match(patinho.dish, /batata-baroa \(mandioquinha\)/);
+assert.match(patinho.products, /batata-baroa \(mandioquinha\)/);
 
 const snacks = readCycle(serializeCycle(publishedSnacks()));
 assert.ok(snacks.every(day => day.entries.size === dietOptions.length));

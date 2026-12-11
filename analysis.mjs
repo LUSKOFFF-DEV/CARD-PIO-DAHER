@@ -1,3 +1,4 @@
+import {nomesDeProducao} from './nomes-ingredientes.mjs';
 import {dailyIssues, days, familyNames, mealCatalog, mealNames, nearbyMainConflicts} from './generator.mjs?v=variedade-1';
 
 const sideIngredients = {
@@ -36,7 +37,7 @@ const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036
 const collator = new Intl.Collator('pt-BR');
 const percent = new Intl.NumberFormat('pt-BR', {style: 'percent', maximumFractionDigits: 1});
 const formatRate = (count, total) => total ? percent.format(count / total) : '—';
-const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const escape = value => nomesDeProducao(String(value)).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
 export function ingredientsOf(label = '') {
   const text = plain(label ?? '');

@@ -1,3 +1,4 @@
+import {nomesDeProducao} from './nomes-ingredientes.mjs';
 import {lactoseFree, sauceRecipe} from './molhos.mjs?v=fichas-1';
 
 export const productionNote = 'Ingredientes sugeridos para a produção. Confira a ficha técnica do SND. A = almoço · J = jantar.';
@@ -71,6 +72,7 @@ const soupRecipes = [
 
 const namedIngredients = [
   ['Batata-doce', /\bbatata[ -]doce/], ['Mandioquinha', /mandioquinha|\bbaroa/],
+  ['Batata inglesa', /\bbatata inglesa\b|^pure de batatas? \(inglesa\b/],
   ['Batata', /\bbatatas?(?![ -](?:doce|baroa|palha))\b/], ['Abóbora', /\babobora\b/], ['Abobrinha', /\babobrinha/],
   ['Beterraba', /beterraba/], ['Berinjela', /berinjela/], ['Brócolis', /brocolis/], ['Cenoura', /cenoura/],
   ['Chuchu', /chuchu/], ['Couve-flor', /couve[ -]flor/], ['Couve-manteiga', /couve(?![ -]flor)\b/],
@@ -125,7 +127,7 @@ const sameIngredient = new Map([
 ]);
 const specific = new Map([
   ['óleo', ['azeite', 'manteiga']], ['azeitonas', ['azeitonas pretas']],
-  ['tomate', ['tomate-cereja']], ['macarrão', ['macarrão padre-nosso']],
+  ['tomate', ['tomate-cereja']], ['macarrão', ['macarrão padre-nosso']], ['batata', ['batata inglesa']],
 ]);
 function ingredients(parts) {
   const items = new Set(parts.map(item => item.toLocaleLowerCase('pt-BR'))
@@ -164,6 +166,9 @@ export function productionPanels(weekRows) {
     ['Guarnições', 'Sopas', 'Acompanhamentos']
   ].map(titles => titles.map(title => ({
     title,
-    entries: [...groups.get(title).values()].map(entry => ({...entry, when: locations(entry.uses)}))
+    entries: [...groups.get(title).values()].map(entry => ({
+      ...entry, dish: nomesDeProducao(entry.dish), products: nomesDeProducao(entry.products),
+      when: locations(entry.uses)
+    }))
   })).filter(group => group.entries.length));
 }

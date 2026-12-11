@@ -1,3 +1,4 @@
+import {nomesDeProducao} from './nomes-ingredientes.mjs';
 import {cycleKey,readStoredCycle,revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
 import {installSharing,readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {installEditingLock,saveInitialCycle} from './trava-edicao.mjs?v=desjejum-1';
@@ -74,7 +75,7 @@ function table(current,selected,visible) {
   const items=ceiaDiets.filter(diet=>selected==='all'||diet.id===selected).map(diet=>{
     const cells=visible.map(day=>{
       const {title,amount}=offer(diet,current*7+day);
-      return `<td${diet.group?'':' class="ceia-pending"'}>${escape(title)}${amount?` <small class="ceia-serving">${escape(amount).replace(' ','&nbsp;')}</small>`:''}</td>`;
+      return `<td${diet.group?'':' class="ceia-pending"'}>${escape(nomesDeProducao(title))}${amount?` <small class="ceia-serving">${escape(amount).replace(' ','&nbsp;')}</small>`:''}</td>`;
     }).join('');
     return `<tr><th scope="row">${escape(diet.label)}</th>${cells}</tr>`;
   }).join('');
@@ -85,7 +86,10 @@ function table(current,selected,visible) {
 }
 
 const recipeTitle = 'Receitas da ceia';
-const recipesFor = current => weeklyRecipes(current,ceiaDiets,(diet,day)=>diet.group ? offer(diet,day).title : null,ceiaRecipe);
+const recipesFor = current => weeklyRecipes(current,ceiaDiets,(diet,day)=>diet.group ? offer(diet,day).title : null,ceiaRecipe)
+  .map(recipe => ({
+    ...recipe, title: nomesDeProducao(recipe.title), ingredients: recipe.ingredients?.map(nomesDeProducao)
+  }));
 
 function renderMenu() {
   $('#week-title').textContent=`Semana ${week+1}`;
@@ -115,12 +119,12 @@ function renderPrint() {
 
 function detail(title,items) {
   return items.length?`<details><summary>${title} (${items.length})</summary>
-    <ul>${items.map(line=>`<li>${escape(line)}</li>`).join('')}</ul></details>`:'';
+    <ul>${items.map(line=>`<li>${escape(nomesDeProducao(line))}</li>`).join('')}</ul></details>`:'';
 }
 
 function bars(items,total) {
-  return `<div class="fruit-chart ceia-chart">${items.map(({label,count})=>`<div><span>${escape(label)}</span>
-    <meter min="0" max="${total}" value="${count}" aria-label="${escape(label)} em ${count} de ${total} dias"></meter>
+  return `<div class="fruit-chart ceia-chart">${items.map(({label,count})=>`<div><span>${escape(nomesDeProducao(label))}</span>
+    <meter min="0" max="${total}" value="${count}" aria-label="${escape(nomesDeProducao(label))} em ${count} de ${total} dias"></meter>
     <span>${count} de ${total}</span></div>`).join('')}</div>`;
 }
 function chart(title,items,total) {
@@ -197,7 +201,7 @@ function exportCeia() {
   const content=[0,1,2,3].map(w=>({week:w+1,sections:[{title:'Ceia',notes,rows:ceiaDiets.map(diet=>[
     diet.label,weekdays.map(day=>{
       const {title,amount}=offer(diet,w*7+day);
-      return [title,amount].filter(Boolean).join('\n');
+      return [nomesDeProducao(title),amount].filter(Boolean).join('\n');
     })
   ])}]}));
   const url=URL.createObjectURL(weeklyTablesToOds(content,days,'CARDÁPIO DA CEIA'));

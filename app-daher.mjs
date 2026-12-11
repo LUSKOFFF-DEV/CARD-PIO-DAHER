@@ -1,10 +1,11 @@
+import {nomesDeProducao} from './nomes-ingredientes.mjs';
 import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {cycleKey, readStoredCycle, revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-1';
 import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=variedade-1';
-import {menuToOds} from './ods-daher.mjs?v=fichas-1';
-import {productionNote, productionPanels} from './producao-semanal.mjs?v=fichas-1';
-import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=variedade-1';
+import {menuToOds} from './ods-daher.mjs?v=baroa-1';
+import {productionNote, productionPanels} from './producao-semanal.mjs?v=baroa-1';
+import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=baroa-1';
 
 const $ = selector => document.querySelector(selector);
 const legacyKey = revisedCycleKeys.almoco;
@@ -47,7 +48,7 @@ function weekMeals(index) {
 }
 
 function displayValue(entry, keys) {
-  return keys.map(key => `<span>${escape(entry[key]).replace(/(\d) g\b/g, '$1&nbsp;g')}</span>`).join('');
+  return keys.map(key => `<span>${escape(nomesDeProducao(entry[key])).replace(/(\d) g\b/g, '$1&nbsp;g')}</span>`).join('');
 }
 
 function weekTable(index, meals, {print = false, filter = 'all'} = {}) {
