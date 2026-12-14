@@ -1,4 +1,4 @@
-import {dieteticaCatalog as catalog} from './dietetica-catalogo.mjs';
+import {dieteticaCatalog as catalog, publishedDieteticaCycle} from './dietetica-catalogo.mjs?v=guarnicoes-dieta-1';
 export {days} from './frutas-analise.mjs?v=revisao-nutri-1';
 
 const cycleDays = 28;
@@ -23,7 +23,6 @@ const vegetables = key => catalog[key].map(value => {
   const [ingredients,finishing] = Array.isArray(value[0]) ? value : [value,null];
   return dish(capital(list(ingredients))+(finishing?' '+finishing:''),ingredients,'guarnicao',null,finishing);
 });
-const guarnicoes = [...new Map([...vegetables('guarnicao1'),...vegetables('guarnicao2')].map(item=>[item.title,item])).values()];
 
 function soups(key, title, kind) {
   return catalog[key].map(value => {
@@ -58,8 +57,8 @@ const meals = [
 
 // Keys follow the order of the rows in the weekly menu.
 const groups = [
-  {ids:['guarnicao1','guarnicao2','constipante','laxante'], options:[
-    guarnicoes, guarnicoes, vegetables('guarnicao-constipante'), vegetables('guarnicao-laxante')
+  {ids:['constipante','laxante'], options:[
+    vegetables('guarnicao-constipante'), vegetables('guarnicao-laxante')
   ], kind:'guarnicoes', mix:(a,b)=>!intersects(a.families,b.families)},
   {ids:['sopa-pedacos','sopa-batida','sopa-hps'], options:[
     soups('sopa-pedacos','Sopa em pedaços de ','sopa-pedacos'),
@@ -75,7 +74,6 @@ const idFor = item => item.id ?? item.title;
 const makeRow = (id,label,shortLabel = label,adapted = false) => ({id,label,shortLabel,adapted});
 export const menuSections = [
   {title:'Guarnições e sopas', rows:[
-    makeRow('guarnicao1','Guarnição 1'),makeRow('guarnicao2','Guarnição 2'),
     makeRow('constipante','Guarnição constipante'),makeRow('laxante','Guarnição laxante'),
     makeRow('sopa-pedacos','Sopa com pedaços'),makeRow('sopa-batida','Sopa batida · Nível 3'),
     makeRow('sopa-hps','Sopa batida HPS · Nível 3')
@@ -219,7 +217,12 @@ function balanceSoups(group, cycle, daysToFill, random) {
   }
 }
 
-export function makeCycle(previous = null, week = null, random = previous ? Math.random : seeded(1427)) {
+export function makeCycle(previous = null, week = null, random) {
+  if (!previous && week===null && !random) {
+    const published = decodeCycle(publishedDieteticaCycle);
+    if (published) return published;
+  }
+  random ??= previous ? Math.random : seeded(1427);
   const daysToFill = week===null ? indexes : indexes.slice(week*7,week*7+7);
   const cycle = {};
   for (const group of groups) {
@@ -232,13 +235,16 @@ export function makeCycle(previous = null, week = null, random = previous ? Math
 }
 export const encodeCycle = cycle => fields.map(field=>cycle[field].map(idFor));
 export function decodeCycle(snapshot) {
-  if (!Array.isArray(snapshot)||snapshot.length!==fields.length) return null;
+  if (!Array.isArray(snapshot)) return null;
+  // Older saved and shared cycles start with the two retired garnish rows.
+  const rows = snapshot.length===fields.length+2 ? snapshot.slice(2) : snapshot;
+  if (rows.length!==fields.length) return null;
   const cycle = {};
   let field = 0;
   for (const group of groups) {
     const values = group.ids.map((id,slot)=>{
       const lookup = new Map(group.options[slot].map(item=>[idFor(item),item]));
-      const encoded = snapshot[field++];
+      const encoded = rows[field++];
       const items = Array.isArray(encoded)?Array.from(encoded,value=>lookup.get(value)):[];
       cycle[id]=items;
       return items;
