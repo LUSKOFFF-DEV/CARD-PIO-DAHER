@@ -44,14 +44,17 @@ function bases(text) {
 const saladOnly = /\b(?:beterrabas?|acelgas?|repolhos?[ -]+roxos?)\b/;
 const leafyVegetable = /\b(?:couves?(?![ -]flor)|espinafres?|repolhos?|alfaces?|agrioes|agriao|ruculas?|escarolas?|almeiroes|almeirao|chicorias?|folhagens?|folhas? verdes)\b/;
 
+const secondarySideBases = new Set(['palmito', 'pimentão', 'tomate']);
+const standaloneCompanions = /\b(?:ovos?|cogumelos?|champignons?|quinoa|arroz|bananas?)\b/;
+
 function allowedSide(name) {
   const normalized = plain(name);
   if (saladOnly.test(normalized)) return false;
-  if (!leafyVegetable.test(normalized)) return true;
+  const requiresCompanion = leafyVegetable.test(normalized) || bases(normalized).some(base => secondarySideBases.has(base));
+  if (!requiresCompanion) return true;
   const body = normalized.replace(/\b(?:ao molho|com molho)\b[^,()]*/g, '');
-  return bases(body).some(base => !leafyVegetable.test(plain(base)) && base !== 'tomate') ||
-    /\b(?:ovos?|cogumelos?|champignons?|quinoa|arroz)\b/.test(body) ||
-    /\b(?:com|e|,)\s*tomates?\b/.test(body);
+  return bases(body).some(base => !leafyVegetable.test(plain(base)) && !secondarySideBases.has(base)) ||
+    standaloneCompanions.test(body);
 }
 
 function style(text) {
@@ -86,10 +89,10 @@ export function decodeMeals(saved) {
 const firstWeekChanges = [
   [3, {side: [['couve flor com tomate confit'], 'Couve-flor assada com alho e salsa 80 g']}],
   [4, {side: [['batata corada'], 'Mandioca com cebolinha 80 g']}],
-  [6, {side: [['ratatouille'], 'Pimentões assados com alho e salsa 80 g']}],
+  [6, {side: [['ratatouille', 'pimentoes assados com alho e salsa'], 'Inhame dourado com alecrim 80 g']}],
   [7, {side: [['cenoura com brocolis e azeitonas pretas'], 'Ervilha salteada com cebola 80 g']}],
   [8, {side: [['batata doce assada'], 'Maxixe salteado com alho 80 g']}],
-  [9, {side: [['legumes coloridos (vagem e cenoura)'], 'Tomate assado com manjericão 80 g']}],
+  [9, {side: [['legumes coloridos (vagem e cenoura)', 'tomate assado com manjericao'], 'Lentilha salteada com cebola e salsa 80 g']}],
   [10, {side: [['jardineira de legumes (abobrinha, cenoura)', 'beterraba assada com tomilho', 'couve refogada com alho',
     'batata assada com azeite de ervas'], 'Espaguete ao azeite com limão e salsa 80 g']}],
   [11, {
@@ -190,8 +193,8 @@ export function reviseMeals(saved = null) {
     return seed / 4294967296;
   };
   const menu = validateStructure(saved) ? saved : buildMenu(rng, saved, historicalSides);
-  const updated = menu && replaceIneligibleSides(reviseFirstWeek(menu));
-  return (updated && revisePublishedSides(updated)) ?? buildMenu(rng, saved, sideOptions) ?? generate();
+  const planned = menu && revisePublishedSides(reviseFirstWeek(menu));
+  return (planned && replaceIneligibleSides(planned)) ?? buildMenu(rng, saved, sideOptions) ?? generate();
 }
 const entries = mealCatalog.map(enrich);
 const mainOptions = Object.fromEntries(Object.keys(fields).flatMap(meal =>
@@ -204,7 +207,7 @@ const historicalSides = originalSides.map(row => /\btomilho\b/.test(plain(row.si
 const publishedSideChanges = [
   [
     null,
-    ["farofa de azeitona", "Tomate assado com orégano 80 g"],
+    [["farofa de azeitona", "tomate assado com oregano"], "Champignon salteado com alho e salsa 80 g"],
     ["chuchu refogado com milho", "Espaguete com alho-poró e salsinha 80 g"],
     ["abobrinha ao vinagrete", "Cenoura assada com tomilho 80 g"],
     null,
@@ -229,7 +232,7 @@ const publishedSideChanges = [
     ["couve flor com azeitona preta", "Inhame sauté"],
     ["brocolis a portuguesa (c/ pimentoes e azeitona)", "Champignon salteado com cebolinha 80 g"],
     ["cenoura primavera (uva passas e azeitona)", "Ervilha com hortelã 80 g"],
-    ["batata-doce assada com alecrim", "Pimentões assados com manjericão 80 g"],
+    [["batata-doce assada com alecrim", "pimentoes assados com manjericao"], "Grão-de-bico salteado com cheiro-verde 80 g"],
     ["chuchu", "Maxixe ao vinagrete 80 g"],
     ["vagem a lemon pepper", "Mandioca assada com alho 80 g"],
     ["camponata de berinjela com passas", "Couve-flor com cheiro verde 80 g"]
@@ -237,12 +240,12 @@ const publishedSideChanges = [
   [
     null,
     null,
-    ["espaguete ao alho e oleo", "Pimentões salteados com salsa 80 g"],
+    [["espaguete ao alho e oleo", "pimentoes salteados com salsa"], "Macarrão parafuso ao azeite com orégano 80 g"],
     ["abobrinha c/ passas", "Maxixe cozido com cheiro-verde 80 g"],
     null,
     null,
     null,
-    ["couve-flor com ervilha", "Palmito assado com tomilho 80 g"],
+    [["couve-flor com ervilha", "palmito assado com tomilho"], "Ervilha-torta salteada 80 g"],
     ["batata e chuchu saute", "Purê de mandioquinha 80 g"],
     ["abobrinha saute", "Abóbora cabotiá assada com alecrim 80 g"],
     ["couve-flor com cheiro verde", "Banana-da-terra assada com alecrim 80 g"],
@@ -254,12 +257,12 @@ const publishedSideChanges = [
 const sidesByName = new Map(originalSides.map(row => [row.side, row]));
 const publishedSides = publishedSideChanges.map((change, index) => {
   if (!change) return null;
-  const [previousId, name] = change;
+  const [previous, name] = change;
   const side = sidesByName.get(name) ?? enrich({
     side: name, sideId: plain(name).replace(/ \d+ g$/, ''), source: 'Revisão SND',
     meal: index % 2 ? 'jantar' : 'almoco', day: Math.floor(index / 2) % 7
   });
-  return {previousId, side};
+  return {previousIds: [previous].flat(), side};
 });
 const newSides = publishedSides.filter(Boolean).map(({side}) => side).filter(side => !sidesByName.has(side.side));
 const sideOptions = [...originalSides, ...newSides].filter(row => allowedSide(row.side));
@@ -267,7 +270,7 @@ const sideOptions = [...originalSides, ...newSides].filter(row => allowedSide(ro
 function revisePublishedSides(menu) {
   const updated = menu.map((row, slot) => {
     const change = publishedSides[slot - 14];
-    return change?.previousId === row.sideId ? merge(row, change.side) : row;
+    return change?.previousIds.includes(row.sideId) ? merge(row, change.side) : row;
   });
   return validate(updated) && sideRepetitionCost(updated.slice(14)) === 0 ? updated : menu;
 }
