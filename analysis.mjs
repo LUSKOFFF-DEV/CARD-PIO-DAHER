@@ -1,5 +1,5 @@
 import {nomesDeProducao} from './nomes-ingredientes.mjs';
-import {dailyIssues, days, familyNames, mealCatalog, mealNames, nearbyMainConflicts, sideGroups} from './generator.mjs?v=guarnicoes-compostas';
+import {dailyIssues, days, familyNames, mealCatalog, mealNames, nearbyMainConflicts, sideGroups} from './generator.mjs?v=rotacao-guarnicoes';
 
 const sideIngredients = {
   Arroz: /\barroz\b/,
@@ -20,6 +20,8 @@ const sideIngredients = {
   Brócolis: /\bbrocolis\b/,
   Cenoura: /\bcenoura\b/,
   Chuchu: /\bchuchu\b/,
+  Cogumelos: /\b(?:cogumelos?|champignons?)\b/,
+  Maçã: /\bmacas?\b/,
   'Couve-flor': /\bcouve[ -]flor\b/,
   Ervilha: /\bervilhas?\b/,
   Inhame: /\binhame\b/,

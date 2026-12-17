@@ -45,16 +45,20 @@ const saladOnly = /\b(?:beterrabas?|acelgas?|repolhos?[ -]+roxos?)\b/;
 const leafyVegetable = /\b(?:couves?(?![ -]flor)|espinafres?|repolhos?|alfaces?|agrioes|agriao|ruculas?|escarolas?|almeiroes|almeirao|chicorias?|folhagens?|folhas? verdes)\b/;
 
 const secondarySideBases = new Set(['palmito', 'pimentão', 'tomate']);
-const standaloneCompanions = /\b(?:ovos?|cogumelos?|champignons?|quinoa|arroz|bananas?)\b/;
+const mushrooms = /\b(?:champignons?|cogumelos?|funghi)\b/;
+const excludedSide = /\bmaxixes?\b/;
+const standaloneCompanions = /\b(?:ovos?|quinoa|arroz|bananas?|macas?)\b/;
 
 function allowedSide(name) {
   const normalized = plain(name);
-  if (saladOnly.test(normalized)) return false;
-  const requiresCompanion = leafyVegetable.test(normalized) || bases(normalized).some(base => secondarySideBases.has(base));
+  if (saladOnly.test(normalized) || excludedSide.test(normalized)) return false;
+  const hasMushrooms = mushrooms.test(normalized);
+  const requiresCompanion = hasMushrooms || leafyVegetable.test(normalized) ||
+    bases(normalized).some(base => secondarySideBases.has(base));
   if (!requiresCompanion) return true;
   const body = normalized.replace(/\b(?:ao molho|com molho)\b[^,()]*/g, '');
   return bases(body).some(base => !leafyVegetable.test(plain(base)) && !secondarySideBases.has(base)) ||
-    standaloneCompanions.test(body);
+    standaloneCompanions.test(body) || (leafyVegetable.test(body) && mushrooms.test(body));
 }
 
 function style(text) {
@@ -89,9 +93,10 @@ export function decodeMeals(saved) {
 const firstWeekChanges = [
   [3, {side: [['couve flor com tomate confit'], 'Couve-flor assada com alho e salsa 80 g']}],
   [4, {side: [['batata corada'], 'Mandioca com cebolinha 80 g']}],
+  [5, {side: [['cenoura, vagem'], 'Cenoura e vagem salteadas']}],
   [6, {side: [['ratatouille', 'pimentoes assados com alho e salsa'], 'Inhame dourado com alecrim 80 g']}],
   [7, {side: [['cenoura com brocolis e azeitonas pretas'], 'Ervilha salteada com cebola 80 g']}],
-  [8, {side: [['batata doce assada'], 'Maxixe salteado com alho 80 g']}],
+  [8, {side: [['batata doce assada', 'maxixe salteado com alho'], 'Grão-de-bico ao forno com páprica doce 80 g']}],
   [9, {side: [['legumes coloridos (vagem e cenoura)', 'tomate assado com manjericao'], 'Lentilha salteada com cebola e salsa 80 g']}],
   [10, {side: [['jardineira de legumes (abobrinha, cenoura)', 'beterraba assada com tomilho', 'couve refogada com alho',
     'batata assada com azeite de ervas'], 'Espaguete ao azeite com limão e salsa 80 g']}],
@@ -207,12 +212,12 @@ const historicalSides = originalSides.map(row => /\btomilho\b/.test(plain(row.si
 const publishedSideChanges = [
   [
     null,
-    [["farofa de azeitona", "tomate assado com oregano"], "Champignon salteado com alho e salsa 80 g"],
+    [["farofa de azeitona", "tomate assado com oregano", "champignon salteado com alho e salsa"], "Repolho branco refogado com maçã 80 g"],
     ["chuchu refogado com milho", "Espaguete com alho-poró e salsinha 80 g"],
     ["abobrinha ao vinagrete", "Cenoura assada com tomilho 80 g"],
     null,
-    null,
-    ["abobrinha grelhada com salsa", "Vagem com lemon pepper 70 g"],
+    ["maxixe com cebolinha", "Vagem com lemon pepper 70 g"],
+    [["abobrinha grelhada com salsa", "vagem a lemon pepper"], "Abóbora japonesa assada com cebola roxa 80 g"],
     null,
     null,
     ["maxixe ao vinagrete", "Couve-flor com ervilha 80 g"],
@@ -230,10 +235,10 @@ const publishedSideChanges = [
     null,
     ["abobora assada", "Legumes sauté (batata e chuchu)"],
     ["couve flor com azeitona preta", "Inhame sauté"],
-    ["brocolis a portuguesa (c/ pimentoes e azeitona)", "Champignon salteado com cebolinha 80 g"],
+    [["brocolis a portuguesa (c/ pimentoes e azeitona)", "champignon salteado com cebolinha"], "Mandioquinha assada com cheiro-verde 80 g"],
     ["cenoura primavera (uva passas e azeitona)", "Ervilha com hortelã 80 g"],
     [["batata-doce assada com alecrim", "pimentoes assados com manjericao"], "Grão-de-bico salteado com cheiro-verde 80 g"],
-    ["chuchu", "Maxixe ao vinagrete 80 g"],
+    [["chuchu", "maxixe ao vinagrete"], "Lentilha refogada com alho-poró 80 g"],
     ["vagem a lemon pepper", "Mandioca assada com alho 80 g"],
     ["camponata de berinjela com passas", "Couve-flor com cheiro verde 80 g"]
   ],
@@ -241,7 +246,7 @@ const publishedSideChanges = [
     null,
     null,
     [["espaguete ao alho e oleo", "pimentoes salteados com salsa"], "Macarrão parafuso ao azeite com orégano 80 g"],
-    ["abobrinha c/ passas", "Maxixe cozido com cheiro-verde 80 g"],
+    [["abobrinha c/ passas", "maxixe cozido com cheiro-verde"], "Quiabo assado com alho e limão 80 g"],
     null,
     null,
     null,
@@ -250,7 +255,7 @@ const publishedSideChanges = [
     ["abobrinha saute", "Abóbora cabotiá assada com alecrim 80 g"],
     ["couve-flor com cheiro verde", "Banana-da-terra assada com alecrim 80 g"],
     ["cuscuz colorido", "Vagem salteada com cebola 80 g"],
-    ["batata doce ao chimi churri", "Suflê de chuchu 80 g"],
+    [["batata doce ao chimi churri", "sufle de chuchu"], "Chuchu assado com tomilho 80 g"],
     null
   ]
 ].flat();

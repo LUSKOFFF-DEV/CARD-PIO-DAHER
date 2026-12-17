@@ -57,6 +57,7 @@ const sideRecipes = [
   [/^batata assada com azeite de ervas/, 'Batata, azeite, alecrim, salsinha, sal'],
   [/^macarrao parafuso ao azeite com oregano/, 'Macarrão parafuso, azeite, orégano, alho, sal'],
   [/^espaguete ao azeite com limao e salsa/, 'Espaguete, azeite, limão, salsinha, alho, sal'],
+  [/^abobora japonesa assada com cebola roxa/, 'Abóbora japonesa, cebola roxa, azeite, alho, sal'],
   [/^abobora cabotia assada com alecrim/, 'Abóbora cabotiá, azeite, alecrim, sal'],
   [/^batata corada/, 'Batata, páprica doce, alho, óleo, sal'],
   [/confit/, 'Tomate-cereja, alho, azeite, orégano, sal'],
@@ -82,9 +83,9 @@ const namedIngredients = [
   ['Chuchu', /chuchu/], ['Couve-flor', /couve[ -]flor/], ['Couve-manteiga', /couve(?![ -]flor)\b/],
   ['Ervilha-torta', /ervilha[ -]torta/], ['Ervilha', /ervilha(?![ -]torta)/], ['Espinafre', /espinafre/], ['Inhame', /inhame/], ['Mandioca', /\bmandioca\b/],
   ['Maxixe', /maxixe/], ['Milho', /\bmilho\b/], ['Palmito', /palmito/], ['Pimentão', /piment(ao|oes)/],
-  ['Quiabo', /quiabo/], ['Repolho roxo', /repolho roxo/], ['Repolho', /repolho(?! roxo)/], ['Salsão', /salsao/], ['Vagem', /\bvagem\b/], ['Agrião', /agriao/],
+  ['Quiabo', /quiabo/], ['Repolho roxo', /repolho roxo/], ['Repolho branco', /repolho branco/], ['Repolho', /repolho(?! (?:roxo|branco))/], ['Salsão', /salsao/], ['Vagem', /\bvagem\b/], ['Agrião', /agriao/],
   ['Alho-poró', /alho[ -]poro/], ['Azeitonas pretas', /azeitonas? pretas?/], ['Azeitonas', /azeitonas?(?! pretas?)\b/],
-  ['Champignon', /champignon/], ['Cebola', /cebola|acebolad/], ['Uvas-passas', /\bpassas\b/], ['Banana', /\bbanana\b/],
+  ['Champignon', /champignon/], ['Cebola', /cebola|acebolad/], ['Uvas-passas', /\bpassas\b/], ['Banana', /\bbanana\b/], ['Maçã', /\bmaca\b/],
   ['Tomate-cereja', /tomate[ -]cereja/], ['Tomate', /tomate(?![ -]cereja)\b/], ['Feijão preto', /feijao preto/],
   ['Feijão branco', /feijao branco/], ['Feijão carioca', /feijao(?! (?:preto|branco))\b/],
   ['Lentilha', /lentilha/], ['Grão-de-bico', /grao[ -]de[ -]bico/], ['Ovos', /\bovos?\b/],
@@ -131,7 +132,7 @@ const sameIngredient = new Map([
   ['açafrão-da-terra (cúrcuma)', 'cúrcuma'], ['pimentões', 'pimentão']
 ]);
 const specific = new Map([
-  ['óleo', ['azeite', 'manteiga']], ['azeitonas', ['azeitonas pretas']],
+  ['óleo', ['azeite', 'manteiga']], ['abóbora', ['abóbora cabotiá', 'abóbora japonesa']], ['cebola', ['cebola roxa']], ['azeitonas', ['azeitonas pretas']],
   ['tomate', ['tomate-cereja']], ['macarrão', ['macarrão padre-nosso']], ['batata', ['batata inglesa']],
 ]);
 function ingredients(parts) {
