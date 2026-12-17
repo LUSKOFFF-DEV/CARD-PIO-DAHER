@@ -22,7 +22,7 @@ const sourceKey = row => row.source + ':' + row.meal + ':' + row.day;
 
 const ingredients = {
   'batata doce': /batata[ -]doce/, batata: /\bbatata(?![ -](?:doce|baroa))/,
-  abóbora: /abobora/, beterraba: /beterraba/, repolho: /repolho/,
+  acelga: /acelga/, abóbora: /abobora/, beterraba: /beterraba/, repolho: /repolho/,
   mandioquinha: /mandioquinha|batata[ -]baroa/, palmito: /palmito/, lentilha: /lentilha/,
   'grão-de-bico': /grao[ -]de[ -]bico/, ervilha: /ervilha/, abobrinha: /abobrinha/, cenoura: /cenoura/,
   brócolis: /brocolis/, 'couve-flor': /couve[ -]flor/, couve: /couve(?![ -]flor)/,
@@ -69,15 +69,48 @@ export function decodeMeals(saved) {
   return saved.map(enrich);
 }
 
+// Revise the published weekend and migrate copies that still use its previous dishes.
+const firstWeekend = [
+  {side: ['jardineira de legumes (abobrinha, cenoura)', 'Beterraba assada com tomilho 80 g']},
+  {
+    dish: ['patinho em cubos cozido com abobora', 'Patinho em cubos cozido com alho-poró 120 g'],
+    side: ['brocolis a lemon pepper', 'Chuchu salteado com champignon 80 g']
+  },
+  {side: ['abobrinha com champignon', 'Acelga salteada com alho 80 g']},
+  {
+    side: ['chuchu com azeitonas pretas', 'Repolho roxo refogado com cebola 80 g'],
+    soup: ['creme de cenoura com laranja', 'Creme de ervilha 100 g']
+  }
+];
+
+function reviseFirstWeekend(menu) {
+  const updated = [...menu];
+  for (const [offset, changes] of firstWeekend.entries()) {
+    const slot = 10 + offset;
+    const row = updated[slot];
+    const replacement = {...row};
+    for (const [field, [previous, name]] of Object.entries(changes)) {
+      const id = field + 'Id';
+      if (row[id] !== previous) continue;
+      replacement[field] = name;
+      replacement[id] = plain(name).replace(/ \d+ g$/, '');
+      if (field !== 'dish') replacement[field + 'Source'] = 'Revisão SND';
+    }
+    updated[slot] = enrich(replacement);
+  }
+  return validate(updated) ? updated : menu;
+}
+
 export function reviseMeals(saved = null) {
-  if (validate(saved)) return saved;
+  if (validate(saved)) return reviseFirstWeekend(saved);
   // A first visit and a migration produce the same result on each device given the same input.
   let seed = 20261207;
   const rng = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  return generate(rng, saved) ?? generate();
+  const menu = generate(rng, saved) ?? generate();
+  return menu && reviseFirstWeekend(menu);
 }
 const entries = mealCatalog.map(enrich);
 const mainOptions = Object.fromEntries(Object.keys(fields).flatMap(meal =>
