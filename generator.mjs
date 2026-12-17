@@ -17,6 +17,7 @@ export const mealFields = fields;
 
 const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const overlap = (a, b) => a.some(value => b.includes(value));
+const allowedSide = name => !/\b(?:beterrabas?|acelgas?|repolhos?[ -]+roxos?)\b/.test(plain(name));
 export const mealCatalog = [...catalog, ...reviewEntries];
 const sourceKey = row => row.source + ':' + row.meal + ':' + row.day;
 
@@ -71,15 +72,15 @@ export function decodeMeals(saved) {
 
 // Revise the published weekend and migrate copies that still use its previous dishes.
 const firstWeekend = [
-  {side: ['jardineira de legumes (abobrinha, cenoura)', 'Beterraba assada com tomilho 80 g']},
+  {side: [['jardineira de legumes (abobrinha, cenoura)', 'beterraba assada com tomilho'], 'Couve refogada com alho 80 g']},
   {
-    dish: ['patinho em cubos cozido com abobora', 'Patinho em cubos cozido com alho-poró 120 g'],
-    side: ['brocolis a lemon pepper', 'Chuchu salteado com champignon 80 g']
+    dish: [['patinho em cubos cozido com abobora'], 'Patinho em cubos cozido com alho-poró 120 g'],
+    side: [['brocolis a lemon pepper'], 'Chuchu salteado com champignon 80 g']
   },
-  {side: ['abobrinha com champignon', 'Acelga salteada com alho 80 g']},
+  {side: [['abobrinha com champignon', 'acelga salteada com alho'], 'Berinjela assada com manjericão 80 g']},
   {
-    side: ['chuchu com azeitonas pretas', 'Repolho roxo refogado com cebola 80 g'],
-    soup: ['creme de cenoura com laranja', 'Creme de ervilha 100 g']
+    side: [['chuchu com azeitonas pretas', 'repolho roxo refogado com cebola'], 'Espinafre refogado com alho 80 g'],
+    soup: [['creme de cenoura com laranja'], 'Creme de ervilha 100 g']
   }
 ];
 
@@ -91,31 +92,54 @@ function reviseFirstWeekend(menu) {
     const replacement = {...row};
     for (const [field, [previous, name]] of Object.entries(changes)) {
       const id = field + 'Id';
-      if (row[id] !== previous) continue;
+      if (!previous.includes(row[id])) continue;
       replacement[field] = name;
       replacement[id] = plain(name).replace(/ \d+ g$/, '');
       if (field !== 'dish') replacement[field + 'Source'] = 'Revisão SND';
     }
     updated[slot] = enrich(replacement);
   }
-  return validate(updated) ? updated : menu;
+  return validateStructure(updated) ? updated : menu;
+}
+
+function replaceSaladSides(menu) {
+  const updated = [...menu];
+  for (const [slot, row] of menu.entries()) {
+    if (allowedSide(row.side)) continue;
+    const otherSlots = updated.filter((_, index) => index !== slot);
+    const usedSides = new Set(otherSlots.map(item => item.sideId));
+    const start = Math.floor(slot / 14) * 14;
+    const weekBases = updated.slice(start, start + 14)
+      .flatMap(item => [...item.mainBases, ...item.sideBases, ...item.soupBases]);
+    const cost = side => side.sideBases.reduce((total, base) =>
+      total + weekBases.filter(item => item === base).length, 0);
+    const options = sideOptions.filter(side => !usedSides.has(side.sideId))
+      .sort((a, b) => cost(a) - cost(b));
+    const replacement = options.find(side => {
+      updated[slot] = merge(row, side);
+      return validateStructure(updated);
+    });
+    if (!replacement) return null;
+  }
+  return updated;
 }
 
 export function reviseMeals(saved = null) {
-  if (validate(saved)) return reviseFirstWeekend(saved);
-  // A first visit and a migration produce the same result on each device given the same input.
+  // Reconstruct the published sequence with its original pool before applying revisions.
   let seed = 20261207;
   const rng = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const menu = generate(rng, saved) ?? generate();
-  return menu && reviseFirstWeekend(menu);
+  const menu = validateStructure(saved) ? saved : buildMenu(rng, saved, originalSides);
+  const updated = menu && replaceSaladSides(reviseFirstWeekend(menu));
+  return updated ?? buildMenu(rng, saved, sideOptions) ?? generate();
 }
 const entries = mealCatalog.map(enrich);
 const mainOptions = Object.fromEntries(Object.keys(fields).flatMap(meal =>
   Object.keys(familyNames).map(family => [meal + family, entries.filter(r => r.mainEligible !== false && r.meal === meal && r.ing === family && !/ao molho(?: \d+ g)?$|ao toque do chef|a moda do chef|molho cremoso/.test(plain(r.dish)))])));
-const sideOptions = entries.filter(row => row.side);
+const originalSides = entries.filter(row => row.side);
+const sideOptions = originalSides.filter(row => allowedSide(row.side));
 const soupOptions = entries.filter(row => row.soup && !/\b(?:canja|frango|galinha)\b/.test(plain(row.soup)));
 const starches = ['batata', 'batata doce', 'mandioca', 'mandioquinha', 'inhame', 'milho', 'massa'];
 const breastFormats = ['Filé de peito', 'Filé de peito em cubos', 'Filé de peito em iscas'];
@@ -293,7 +317,7 @@ function menuScore(menu) {
   return score;
 }
 
-function propose(rng, preferred, phase) {
+function propose(rng, preferred, phase, sides) {
   const plan = familyPlan(phase);
   const options = plan.map((family, slot) => {
     const day = Math.floor(slot / 2) % 7;
@@ -311,7 +335,7 @@ function propose(rng, preferred, phase) {
   const dinners = mains.filter((_, slot) => slot % 2 === 1);
   const mainCreams = lunches.map((main, day) => creamy(main.mainStyle, dinners[day].mainStyle));
   if (mainCreams.some(count => count > 1)) return null;
-  const standaloneSides = sideOptions.filter(side => !(side.sideBases.includes('maxixe') && side.sideBases.includes('quiabo')));
+  const standaloneSides = sides.filter(side => !(side.sideBases.includes('maxixe') && side.sideBases.includes('quiabo')));
   const lunchSides = uniqueMatch(lunches.map((main, day) => rank(standaloneSides.filter(side =>
     sideFits(main, side) && !overlap(dinners[day].mainBases, side.sideBases) && mainCreams[day] + creamy(side.sideStyle) <= 1),
     side => sideScore(main, side) + Number(side.sideId === preferred?.[day * 2]?.sideId) * 30, rng)), side => side.sideId, rng);
@@ -365,7 +389,7 @@ function improveSoupSequence(soups, dinners, lunches, lunchSides, dinnerSides, m
   }
 }
 
-export function validate(menu) {
+function validateStructure(menu) {
   if (!Array.isArray(menu) || menu.length !== 56 || menu.some((row, index) =>
     !row?.dishId || !row.sideId || (index % 2 ? !row.soupId || typeof row.soup !== 'string' : row.soup))) return false;
   if (new Set(menu.map(row => row.dishId)).size !== 56 || new Set(menu.map(mainKey)).size !== 56 ||
@@ -405,15 +429,19 @@ export function validate(menu) {
   });
 }
 
-export function generate(rng = Math.random, preferred) {
+export function validate(menu) {
+  return validateStructure(menu) && menu.every(row => allowedSide(row.side));
+}
+
+function buildMenu(rng, preferred, sides) {
   let best = null;
   let score = -Infinity;
   const firstPhase = preferred?.[0]?.ing === 'frango' ? 0 :
     preferred?.[0]?.ing === 'bovina' ? 1 : Number(rng() >= 0.5);
   for (let attempt = 0; attempt < (preferred ? 70 : 14) || (!best && attempt < 120); attempt++) {
     const phase = preferred ? (firstPhase + Number(attempt % 5 === 4)) % 2 : (firstPhase + attempt) % 2;
-    const menu = propose(rng, preferred, phase);
-    if (!menu || !validate(menu) || !breastFormats.every(cut => menu.some(row => row.cut === cut))) continue;
+    const menu = propose(rng, preferred, phase, sides);
+    if (!menu || !validateStructure(menu) || !breastFormats.every(cut => menu.some(row => row.cut === cut))) continue;
     const preserved = preferred ? menu.reduce((total, row, i) => total +
       Number(row.dishId === preferred[i]?.dishId) * 4 + Number(row.sideId === preferred[i]?.sideId), 0) : 0;
     const value = menuScore(menu) + preserved * 3;
@@ -423,6 +451,10 @@ export function generate(rng = Math.random, preferred) {
     }
   }
   return best;
+}
+
+export function generate(rng = Math.random, preferred) {
+  return buildMenu(rng, preferred, sideOptions);
 }
 
 export function replaceMeal(menu, slot, rng = Math.random) {

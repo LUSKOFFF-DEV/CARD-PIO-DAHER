@@ -2,7 +2,7 @@ import {nomesDeProducao} from './nomes-ingredientes.mjs';
 import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {cycleKey, readStoredCycle, revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-1';
-import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=semana1-fim-de-semana';
+import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=guarnicoes-saladas';
 import {menuToOds} from './ods-daher.mjs?v=baroa-1';
 import {productionNote, productionPanels} from './producao-semanal.mjs?v=semana1-fim-de-semana';
 import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=baroa-1';
@@ -15,7 +15,7 @@ const icon = name => `<i class="icon ${name}" aria-hidden="true"></i>`;
 
 const shared = await readSharedCycle('almoco', saved => {
   const cleaned = decodeMeals(saved);
-  return validate(cleaned) ? reviseMeals(cleaned) : saved?.length === 56 && Array.isArray(saved) ? reviseMeals() : null;
+  return cleaned ? reviseMeals(cleaned) : saved?.length === 56 && Array.isArray(saved) ? reviseMeals() : null;
 });
 let menu = shared?.cycle ?? reviseMeals(readStoredCycle(legacyKey, decodeMeals));
 let previous = null;
