@@ -27,7 +27,7 @@ const ingredients = {
   'grão-de-bico': /grao[ -]de[ -]bico/, ervilha: /ervilha/, abobrinha: /abobrinha/, cenoura: /cenoura/,
   brócolis: /brocolis/, 'couve-flor': /couve[ -]flor/, couve: /couve(?![ -]flor)/,
   chuchu: /chuchu/, vagem: /vagem/, berinjela: /berinjela/, quiabo: /quiabo/,
-  maxixe: /maxixe/, milho: /milho|polenta|cuscuz|fuba/, tomate: /tomate|sugo|pomodoro/,
+  maxixe: /maxixe/, milho: /\b(?:milho|polenta|cuscuz|fuba)\b/, tomate: /tomate|sugo|pomodoro/,
   mandioca: /mandioca|farofa/, inhame: /inhame/, massa: /macarrao|espaguete|panqueca/,
   pimentão: /piment(ao|oes)/, feijão: /feijao/, espinafre: /espinafre/
 };
@@ -126,9 +126,21 @@ const sideGroupNames = {
   'brócolis': 'brócolis e couve-flor', 'couve-flor': 'brócolis e couve-flor'
 };
 
+const otherSideBases = {
+  azeitona: /\bazeitonas?\b/, banana: /\bbananas?\b/,
+  cogumelos: /\b(?:cogumelos?|champignons?)\b/, maçã: /\bmacas?\b/,
+  ovos: /\bovos?\b/
+};
+
 export function sideGroups(row) {
+  const name = plain(row.side);
   const groups = (row.sideBases ?? bases(row.side)).map(base => sideGroupNames[base] ?? base);
-  if (/\bazeitonas?\b/.test(plain(row.side))) groups.push('azeitona');
+  for (const [base, pattern] of Object.entries(otherSideBases)) {
+    if (pattern.test(name)) groups.push(base);
+  }
+  if (name.startsWith('cuscuz paulista')) groups.push('ervilha', 'tomate');
+  if (name.startsWith('cuscuz colorido')) groups.push('cenoura', 'pimentão');
+  if (name.startsWith('caponata')) groups.push('pimentão');
   return [...new Set(groups)];
 }
 
@@ -177,15 +189,88 @@ export function reviseMeals(saved = null) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const menu = validateStructure(saved) ? saved : buildMenu(rng, saved, originalSides);
+  const menu = validateStructure(saved) ? saved : buildMenu(rng, saved, historicalSides);
   const updated = menu && replaceIneligibleSides(reviseFirstWeek(menu));
-  return updated ?? buildMenu(rng, saved, sideOptions) ?? generate();
+  return (updated && revisePublishedSides(updated)) ?? buildMenu(rng, saved, sideOptions) ?? generate();
 }
 const entries = mealCatalog.map(enrich);
 const mainOptions = Object.fromEntries(Object.keys(fields).flatMap(meal =>
   Object.keys(familyNames).map(family => [meal + family, entries.filter(r => r.mainEligible !== false && r.meal === meal && r.ing === family && !/ao molho(?: \d+ g)?$|ao toque do chef|a moda do chef|molho cremoso/.test(plain(r.dish)))])));
 const originalSides = entries.filter(row => row.side);
-const sideOptions = originalSides.filter(row => allowedSide(row.side));
+// The previous published seed used the older ingredient match for tomilho.
+const historicalSides = originalSides.map(row => /\btomilho\b/.test(plain(row.side)) && !row.sideBases.includes('milho')
+  ? {...row, sideBases: [...row.sideBases, 'milho']} : row);
+// Published revisions in service order, starting with the lunch of week 2.
+const publishedSideChanges = [
+  [
+    null,
+    ["farofa de azeitona", "Tomate assado com orégano 80 g"],
+    ["chuchu refogado com milho", "Espaguete com alho-poró e salsinha 80 g"],
+    ["abobrinha ao vinagrete", "Cenoura assada com tomilho 80 g"],
+    null,
+    null,
+    ["abobrinha grelhada com salsa", "Vagem com lemon pepper 70 g"],
+    null,
+    null,
+    ["maxixe ao vinagrete", "Couve-flor com ervilha 80 g"],
+    ["legumes salteados (vagem, cenoura e abobrinha)", "Quibebe de mandioca 80 g"],
+    null,
+    ["berinjela de forno", "Batata-doce assada com alecrim 80 g"],
+    ["abobrinha a lemon pepper", "Abobrinha salteada com hortelã"]
+  ],
+  [
+    ["vagem salteada com cebola", "Espaguete ao alho e óleo"],
+    null,
+    null,
+    null,
+    ["brocolis com couve flor e azeitonas pretas", "Banana-da-terra dourada no forno 80 g"],
+    null,
+    ["abobora assada", "Legumes sauté (batata e chuchu)"],
+    ["couve flor com azeitona preta", "Inhame sauté"],
+    ["brocolis a portuguesa (c/ pimentoes e azeitona)", "Champignon salteado com cebolinha 80 g"],
+    ["cenoura primavera (uva passas e azeitona)", "Ervilha com hortelã 80 g"],
+    ["batata-doce assada com alecrim", "Pimentões assados com manjericão 80 g"],
+    ["chuchu", "Maxixe ao vinagrete 80 g"],
+    ["vagem a lemon pepper", "Mandioca assada com alho 80 g"],
+    ["camponata de berinjela com passas", "Couve-flor com cheiro verde 80 g"]
+  ],
+  [
+    null,
+    null,
+    ["espaguete ao alho e oleo", "Pimentões salteados com salsa 80 g"],
+    ["abobrinha c/ passas", "Maxixe cozido com cheiro-verde 80 g"],
+    null,
+    null,
+    null,
+    ["couve-flor com ervilha", "Palmito assado com tomilho 80 g"],
+    ["batata e chuchu saute", "Purê de mandioquinha 80 g"],
+    ["abobrinha saute", "Abóbora cabotiá assada com alecrim 80 g"],
+    ["couve-flor com cheiro verde", "Banana-da-terra assada com alecrim 80 g"],
+    ["cuscuz colorido", "Vagem salteada com cebola 80 g"],
+    ["batata doce ao chimi churri", "Suflê de chuchu 80 g"],
+    null
+  ]
+].flat();
+const sidesByName = new Map(originalSides.map(row => [row.side, row]));
+const publishedSides = publishedSideChanges.map((change, index) => {
+  if (!change) return null;
+  const [previousId, name] = change;
+  const side = sidesByName.get(name) ?? enrich({
+    side: name, sideId: plain(name).replace(/ \d+ g$/, ''), source: 'Revisão SND',
+    meal: index % 2 ? 'jantar' : 'almoco', day: Math.floor(index / 2) % 7
+  });
+  return {previousId, side};
+});
+const newSides = publishedSides.filter(Boolean).map(({side}) => side).filter(side => !sidesByName.has(side.side));
+const sideOptions = [...originalSides, ...newSides].filter(row => allowedSide(row.side));
+
+function revisePublishedSides(menu) {
+  const updated = menu.map((row, slot) => {
+    const change = publishedSides[slot - 14];
+    return change?.previousId === row.sideId ? merge(row, change.side) : row;
+  });
+  return validate(updated) && sideRepetitionCost(updated.slice(14)) === 0 ? updated : menu;
+}
 const soupOptions = entries.filter(row => row.soup && !/\b(?:canja|frango|galinha)\b/.test(plain(row.soup)));
 const starches = ['batata', 'batata doce', 'mandioca', 'mandioquinha', 'inhame', 'milho', 'massa'];
 const breastFormats = ['Filé de peito', 'Filé de peito em cubos', 'Filé de peito em iscas'];
@@ -490,7 +575,7 @@ function buildMenu(rng, preferred, sides) {
     if (!menu || !validateStructure(menu) || !breastFormats.every(cut => menu.some(row => row.cut === cut))) continue;
     const preserved = preferred ? menu.reduce((total, row, i) => total +
       Number(row.dishId === preferred[i]?.dishId) * 4 + Number(row.sideId === preferred[i]?.sideId), 0) : 0;
-    const varietyCost = sides === originalSides ? 0 : sideRepetitionCost(menu) * 4;
+    const varietyCost = sides === historicalSides ? 0 : sideRepetitionCost(menu) * 4;
     const value = menuScore(menu) + preserved * 3 - varietyCost;
     if (value > score) {
       best = menu;
@@ -527,9 +612,9 @@ export function replaceMeal(menu, slot, rng = Math.random) {
   const weekSides = countSideGroups(menu.slice(weekStart, weekStart + 14).filter(row => row !== current));
   const neighboringSoups = [menu[((day + 27) % 28) * 2 + 1], menu[((day + 1) % 28) * 2 + 1]];
   for (const main of options) {
-    const sides = rank(sideOptions.filter(side => !usedSides.has(side.sideId) && !overlap(side.sideBases, nearby) && sideFits(main, side) && !overlap(otherMeal.mainBases, side.sideBases)),
-      side => sideScore(main, side) - 4 * sideGroups(side).reduce((cost, group) =>
-        cost + (weekSides.get(group) ?? 0), 0), rng);
+    const sides = rank(sideOptions.filter(side => !usedSides.has(side.sideId) && !overlap(side.sideBases, nearby) &&
+      sideFits(main, side) && !overlap(otherMeal.mainBases, side.sideBases) &&
+      sideGroups(side).every(group => !weekSides.has(group))), side => sideScore(main, side), rng);
     for (const side of sides) {
       const soup = current.soup
         ? rank(soupOptions.filter(soup => !usedSoups.has(soup.soupId) && soupFits(main, side, soup) &&

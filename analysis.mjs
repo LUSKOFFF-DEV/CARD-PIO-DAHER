@@ -1,5 +1,5 @@
 import {nomesDeProducao} from './nomes-ingredientes.mjs';
-import {dailyIssues, days, familyNames, mealCatalog, mealNames, nearbyMainConflicts, sideGroups} from './generator.mjs?v=variedade-semanal';
+import {dailyIssues, days, familyNames, mealCatalog, mealNames, nearbyMainConflicts, sideGroups} from './generator.mjs?v=guarnicoes-ciclo';
 
 const sideIngredients = {
   Arroz: /\barroz\b/,

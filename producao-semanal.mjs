@@ -56,6 +56,7 @@ const sideRecipes = [
   [/^batata rustica/, 'Batata, alecrim, páprica doce, azeite, sal'],
   [/^batata assada com azeite de ervas/, 'Batata, azeite, alecrim, salsinha, sal'],
   [/^espaguete ao azeite com limao e salsa/, 'Espaguete, azeite, limão, salsinha, alho, sal'],
+  [/^abobora cabotia assada com alecrim/, 'Abóbora cabotiá, azeite, alecrim, sal'],
   [/^batata corada/, 'Batata, páprica doce, alho, óleo, sal'],
   [/confit/, 'Tomate-cereja, alho, azeite, orégano, sal'],
   [/a mineira/, 'Cebola, alho, cheiro-verde, óleo, sal'],
@@ -110,6 +111,7 @@ function recipeFor(field, dish, cut) {
   if (field === 'side') {
     const explicit = match(sideRecipes, text);
     if (text === 'creme de milho') return explicit;
+    if (/^banana-da-terra/.test(text)) return ['Banana-da-terra', 'Óleo', ...identified.filter(item => item === 'Alecrim')];
     if (/^pure/.test(text)) return explicit.length ? explicit : [...identified, 'Leite', 'Manteiga', 'Sal'];
     return [...explicit, ...identified, ...(confirmedSauce ? sauceItems : []), ...seasoning];
   }
