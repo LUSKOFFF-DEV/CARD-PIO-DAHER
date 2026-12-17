@@ -17,7 +17,6 @@ export const mealFields = fields;
 
 const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const overlap = (a, b) => a.some(value => b.includes(value));
-const allowedSide = name => !/\b(?:beterrabas?|acelgas?|repolhos?[ -]+roxos?)\b/.test(plain(name));
 export const mealCatalog = [...catalog, ...reviewEntries];
 const sourceKey = row => row.source + ':' + row.meal + ':' + row.day;
 
@@ -40,6 +39,19 @@ function bases(text) {
     return ['abobrinha', 'berinjela', 'tomate', 'pimentão'];
   }
   return Object.entries(ingredients).filter(([, pattern]) => pattern.test(normalized)).map(([name]) => name);
+}
+
+const saladOnly = /\b(?:beterrabas?|acelgas?|repolhos?[ -]+roxos?)\b/;
+const leafyVegetable = /\b(?:couves?(?![ -]flor)|espinafres?|repolhos?|alfaces?|agrioes|agriao|ruculas?|escarolas?|almeiroes|almeirao|chicorias?|folhagens?|folhas? verdes)\b/;
+
+function allowedSide(name) {
+  const normalized = plain(name);
+  if (saladOnly.test(normalized)) return false;
+  if (!leafyVegetable.test(normalized)) return true;
+  const body = normalized.replace(/\b(?:ao molho|com molho)\b[^,()]*/g, '');
+  return bases(body).some(base => !leafyVegetable.test(plain(base)) && base !== 'tomate') ||
+    /\b(?:ovos?|cogumelos?|champignons?|quinoa|arroz)\b/.test(body) ||
+    /\b(?:com|e|,)\s*tomates?\b/.test(body);
 }
 
 function style(text) {
@@ -72,14 +84,16 @@ export function decodeMeals(saved) {
 
 // Revise the published weekend and migrate copies that still use its previous dishes.
 const firstWeekend = [
-  {side: [['jardineira de legumes (abobrinha, cenoura)', 'beterraba assada com tomilho'], 'Couve refogada com alho 80 g']},
+  {side: [['jardineira de legumes (abobrinha, cenoura)', 'beterraba assada com tomilho', 'couve refogada com alho'],
+    'Batata assada com azeite de ervas 80 g']},
   {
     dish: [['patinho em cubos cozido com abobora'], 'Patinho em cubos cozido com alho-poró 120 g'],
     side: [['brocolis a lemon pepper'], 'Chuchu salteado com champignon 80 g']
   },
   {side: [['abobrinha com champignon', 'acelga salteada com alho'], 'Berinjela assada com manjericão 80 g']},
   {
-    side: [['chuchu com azeitonas pretas', 'repolho roxo refogado com cebola'], 'Espinafre refogado com alho 80 g'],
+    side: [['chuchu com azeitonas pretas', 'repolho roxo refogado com cebola', 'espinafre refogado com alho'],
+      'Brócolis com lemon pepper 80 g'],
     soup: [['creme de cenoura com laranja'], 'Creme de ervilha 100 g']
   }
 ];
@@ -102,7 +116,7 @@ function reviseFirstWeekend(menu) {
   return validateStructure(updated) ? updated : menu;
 }
 
-function replaceSaladSides(menu) {
+function replaceIneligibleSides(menu) {
   const updated = [...menu];
   for (const [slot, row] of menu.entries()) {
     if (allowedSide(row.side)) continue;
@@ -132,7 +146,7 @@ export function reviseMeals(saved = null) {
     return seed / 4294967296;
   };
   const menu = validateStructure(saved) ? saved : buildMenu(rng, saved, originalSides);
-  const updated = menu && replaceSaladSides(reviseFirstWeekend(menu));
+  const updated = menu && replaceIneligibleSides(reviseFirstWeekend(menu));
   return updated ?? buildMenu(rng, saved, sideOptions) ?? generate();
 }
 const entries = mealCatalog.map(enrich);
