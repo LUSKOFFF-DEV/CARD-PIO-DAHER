@@ -1,5 +1,5 @@
 import {nomesDeProducao} from './nomes-ingredientes.mjs';
-import {dailyIssues, days, familyNames, mealCatalog, mealNames, nearbyMainConflicts} from './generator.mjs?v=variedade-1';
+import {dailyIssues, days, familyNames, mealCatalog, mealNames, nearbyMainConflicts, sideGroups} from './generator.mjs?v=variedade-semanal';
 
 const sideIngredients = {
   Arroz: /\barroz\b/,
@@ -205,6 +205,26 @@ function reviewMenu(groups) {
     action: 'Há uma base amilácea na guarnição e outra na sopa, além do arroz. Confira a porção nas fichas e avalie uma guarnição de hortaliças se quiser variar a composição.',
     cases: stacked
   });
+
+  const weeks = new Map();
+  for (const entry of rows) {
+    const week = Math.floor(entry.slot / 14) + 1;
+    if (!weeks.has(week)) weeks.set(week, []);
+    weeks.get(week).push(entry);
+  }
+  for (const [week, entries] of weeks) {
+    const repeated = new Set(distribution(entries, sideGroups).filter(group => group.count > 1).map(group => group.label));
+    const cases = entries.flatMap(entry => {
+      const groups = sideGroups(entry.row).filter(group => repeated.has(group));
+      return groups.length ? [{entry, lines: [entry.row.side, readableList.format(groups)]}] : [];
+    });
+    if (cases.length) reviews.push({
+      title: `Bases repetidas nas guarnições da semana ${week}`,
+      count: cases.length,
+      action: 'A contagem reúne as refeições exibidas e agrupa batata inglesa com batata-doce e brócolis com couve-flor.',
+      cases
+    });
+  }
 
   for (const group of groups.filter(g => g.length >= 4)) {
     const shift = mealNames[group[0].row.meal];

@@ -55,6 +55,7 @@ const sideRecipes = [
   [/^cenoura glaceada/, 'Cenoura, manteiga, açúcar, água, sal'],
   [/^batata rustica/, 'Batata, alecrim, páprica doce, azeite, sal'],
   [/^batata assada com azeite de ervas/, 'Batata, azeite, alecrim, salsinha, sal'],
+  [/^espaguete ao azeite com limao e salsa/, 'Espaguete, azeite, limão, salsinha, alho, sal'],
   [/^batata corada/, 'Batata, páprica doce, alho, óleo, sal'],
   [/confit/, 'Tomate-cereja, alho, azeite, orégano, sal'],
   [/a mineira/, 'Cebola, alho, cheiro-verde, óleo, sal'],

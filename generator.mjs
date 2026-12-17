@@ -82,26 +82,31 @@ export function decodeMeals(saved) {
   return saved.map(enrich);
 }
 
-// Revise the published weekend and migrate copies that still use its previous dishes.
-const firstWeekend = [
-  {side: [['jardineira de legumes (abobrinha, cenoura)', 'beterraba assada com tomilho', 'couve refogada com alho'],
-    'Batata assada com azeite de ervas 80 g']},
-  {
+// Migrate the published meals and copies with older versions of the same preparations.
+const firstWeekChanges = [
+  [3, {side: [['couve flor com tomate confit'], 'Couve-flor assada com alho e salsa 80 g']}],
+  [4, {side: [['batata corada'], 'Mandioca com cebolinha 80 g']}],
+  [6, {side: [['ratatouille'], 'Pimentões assados com alho e salsa 80 g']}],
+  [7, {side: [['cenoura com brocolis e azeitonas pretas'], 'Ervilha salteada com cebola 80 g']}],
+  [8, {side: [['batata doce assada'], 'Maxixe salteado com alho 80 g']}],
+  [9, {side: [['legumes coloridos (vagem e cenoura)'], 'Tomate assado com manjericão 80 g']}],
+  [10, {side: [['jardineira de legumes (abobrinha, cenoura)', 'beterraba assada com tomilho', 'couve refogada com alho',
+    'batata assada com azeite de ervas'], 'Espaguete ao azeite com limão e salsa 80 g']}],
+  [11, {
     dish: [['patinho em cubos cozido com abobora'], 'Patinho em cubos cozido com alho-poró 120 g'],
     side: [['brocolis a lemon pepper'], 'Chuchu salteado com champignon 80 g']
-  },
-  {side: [['abobrinha com champignon', 'acelga salteada com alho'], 'Berinjela assada com manjericão 80 g']},
-  {
-    side: [['chuchu com azeitonas pretas', 'repolho roxo refogado com cebola', 'espinafre refogado com alho'],
-      'Brócolis com lemon pepper 80 g'],
+  }],
+  [12, {side: [['abobrinha com champignon', 'acelga salteada com alho'], 'Berinjela assada com manjericão 80 g']}],
+  [13, {
+    side: [['chuchu com azeitonas pretas', 'repolho roxo refogado com cebola', 'espinafre refogado com alho',
+      'brocolis com lemon pepper', 'brocolis a lemon pepper'], 'Abóbora assada com alecrim 80 g'],
     soup: [['creme de cenoura com laranja'], 'Creme de ervilha 100 g']
-  }
+  }]
 ];
 
-function reviseFirstWeekend(menu) {
+function reviseFirstWeek(menu) {
   const updated = [...menu];
-  for (const [offset, changes] of firstWeekend.entries()) {
-    const slot = 10 + offset;
+  for (const [slot, changes] of firstWeekChanges) {
     const row = updated[slot];
     const replacement = {...row};
     for (const [field, [previous, name]] of Object.entries(changes)) {
@@ -114,6 +119,33 @@ function reviseFirstWeekend(menu) {
     updated[slot] = enrich(replacement);
   }
   return validateStructure(updated) ? updated : menu;
+}
+
+const sideGroupNames = {
+  batata: 'batatas', 'batata doce': 'batatas',
+  'brócolis': 'brócolis e couve-flor', 'couve-flor': 'brócolis e couve-flor'
+};
+
+export function sideGroups(row) {
+  const groups = (row.sideBases ?? bases(row.side)).map(base => sideGroupNames[base] ?? base);
+  if (/\bazeitonas?\b/.test(plain(row.side))) groups.push('azeitona');
+  return [...new Set(groups)];
+}
+
+function countSideGroups(meals) {
+  const counts = new Map();
+  for (const group of meals.flatMap(sideGroups)) counts.set(group, (counts.get(group) ?? 0) + 1);
+  return counts;
+}
+
+function sideRepetitionCost(menu) {
+  let cost = 0;
+  for (let slot = 0; slot < menu.length; slot += 14) {
+    for (const count of countSideGroups(menu.slice(slot, slot + 14)).values()) {
+      cost += count * (count - 1) / 2;
+    }
+  }
+  return cost;
 }
 
 function replaceIneligibleSides(menu) {
@@ -146,7 +178,7 @@ export function reviseMeals(saved = null) {
     return seed / 4294967296;
   };
   const menu = validateStructure(saved) ? saved : buildMenu(rng, saved, originalSides);
-  const updated = menu && replaceIneligibleSides(reviseFirstWeekend(menu));
+  const updated = menu && replaceIneligibleSides(reviseFirstWeek(menu));
   return updated ?? buildMenu(rng, saved, sideOptions) ?? generate();
 }
 const entries = mealCatalog.map(enrich);
@@ -458,7 +490,8 @@ function buildMenu(rng, preferred, sides) {
     if (!menu || !validateStructure(menu) || !breastFormats.every(cut => menu.some(row => row.cut === cut))) continue;
     const preserved = preferred ? menu.reduce((total, row, i) => total +
       Number(row.dishId === preferred[i]?.dishId) * 4 + Number(row.sideId === preferred[i]?.sideId), 0) : 0;
-    const value = menuScore(menu) + preserved * 3;
+    const varietyCost = sides === originalSides ? 0 : sideRepetitionCost(menu) * 4;
+    const value = menuScore(menu) + preserved * 3 - varietyCost;
     if (value > score) {
       best = menu;
       score = value;
@@ -490,10 +523,13 @@ export function replaceMeal(menu, slot, rng = Math.random) {
     })),
     row => Number(row.day === Math.floor(slot / 2) % 7) + Number(row.cutId !== current.cutId), rng);
   const otherMeal = menu[slot ^ 1];
+  const weekStart = Math.floor(slot / 14) * 14;
+  const weekSides = countSideGroups(menu.slice(weekStart, weekStart + 14).filter(row => row !== current));
   const neighboringSoups = [menu[((day + 27) % 28) * 2 + 1], menu[((day + 1) % 28) * 2 + 1]];
   for (const main of options) {
     const sides = rank(sideOptions.filter(side => !usedSides.has(side.sideId) && !overlap(side.sideBases, nearby) && sideFits(main, side) && !overlap(otherMeal.mainBases, side.sideBases)),
-      side => sideScore(main, side), rng);
+      side => sideScore(main, side) - 4 * sideGroups(side).reduce((cost, group) =>
+        cost + (weekSides.get(group) ?? 0), 0), rng);
     for (const side of sides) {
       const soup = current.soup
         ? rank(soupOptions.filter(soup => !usedSoups.has(soup.soupId) && soupFits(main, side, soup) &&

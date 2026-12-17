@@ -2,10 +2,10 @@ import {nomesDeProducao} from './nomes-ingredientes.mjs';
 import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {cycleKey, readStoredCycle, revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-1';
-import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=guarnicoes-sem-folha-isolada';
+import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=variedade-semanal';
 import {menuToOds} from './ods-daher.mjs?v=baroa-1';
-import {productionNote, productionPanels} from './producao-semanal.mjs?v=guarnicoes-sem-folha-isolada';
-import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=baroa-1';
+import {productionNote, productionPanels} from './producao-semanal.mjs?v=variedade-semanal';
+import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=variedade-semanal';
 
 const $ = selector => document.querySelector(selector);
 const legacyKey = revisedCycleKeys.almoco;
