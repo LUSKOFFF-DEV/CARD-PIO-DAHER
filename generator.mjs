@@ -213,7 +213,7 @@ const publishedSideChanges = [
   [
     null,
     [["farofa de azeitona", "tomate assado com oregano", "champignon salteado com alho e salsa",
-      "repolho branco refogado com maca"], "Feijão-fradinho salteado com cheiro-verde 80 g"],
+      "repolho branco refogado com maca", "feijao-fradinho salteado com cheiro-verde"], "Couve-flor com passas 80 g"],
     ["chuchu refogado com milho", "Espaguete com alho-poró e salsinha 80 g"],
     ["abobrinha ao vinagrete", "Cenoura assada com tomilho 80 g"],
     null,
@@ -221,7 +221,7 @@ const publishedSideChanges = [
     [["abobrinha grelhada com salsa", "vagem a lemon pepper"], "Abóbora japonesa assada com cebola roxa 80 g"],
     null,
     null,
-    ["maxixe ao vinagrete", "Couve-flor com ervilha 80 g"],
+    [["maxixe ao vinagrete", "couve-flor com ervilha"], "Ervilha salteada com salsinha 80 g"],
     ["legumes salteados (vagem, cenoura e abobrinha)", "Quibebe de mandioca 80 g"],
     null,
     ["berinjela de forno", "Batata-doce assada com alecrim 80 g"],
