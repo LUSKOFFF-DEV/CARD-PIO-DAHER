@@ -212,7 +212,8 @@ const historicalSides = originalSides.map(row => /\btomilho\b/.test(plain(row.si
 const publishedSideChanges = [
   [
     null,
-    [["farofa de azeitona", "tomate assado com oregano", "champignon salteado com alho e salsa"], "Repolho branco refogado com maçã 80 g"],
+    [["farofa de azeitona", "tomate assado com oregano", "champignon salteado com alho e salsa",
+      "repolho branco refogado com maca"], "Feijão-fradinho salteado com cheiro-verde 80 g"],
     ["chuchu refogado com milho", "Espaguete com alho-poró e salsinha 80 g"],
     ["abobrinha ao vinagrete", "Cenoura assada com tomilho 80 g"],
     null,

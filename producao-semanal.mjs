@@ -87,7 +87,7 @@ const namedIngredients = [
   ['Alho-poró', /alho[ -]poro/], ['Azeitonas pretas', /azeitonas? pretas?/], ['Azeitonas', /azeitonas?(?! pretas?)\b/],
   ['Champignon', /champignon/], ['Cebola', /cebola|acebolad/], ['Uvas-passas', /\bpassas\b/], ['Banana', /\bbanana\b/], ['Maçã', /\bmaca\b/],
   ['Tomate-cereja', /tomate[ -]cereja/], ['Tomate', /tomate(?![ -]cereja)\b/], ['Feijão preto', /feijao preto/],
-  ['Feijão branco', /feijao branco/], ['Feijão carioca', /feijao(?! (?:preto|branco))\b/],
+  ['Feijão branco', /feijao branco/], ['Feijão-fradinho', /feijao[ -]fradinho/], ['Feijão carioca', /feijao(?![ -](?:preto|branco|fradinho))\b/],
   ['Lentilha', /lentilha/], ['Grão-de-bico', /grao[ -]de[ -]bico/], ['Ovos', /\bovos?\b/],
   ['Macarrão padre-nosso', /padre[ -]nosso/], ['Macarrão', /macarrao(?! (?:padre[ -]nosso|parafuso))\b/], ['Espaguete', /espaguete/],
   ['Alecrim', /alecrim/], ['Cúrcuma', /acafrao|curcuma/], ['Gengibre', /gengibre/], ['Hortelã', /hortela/],

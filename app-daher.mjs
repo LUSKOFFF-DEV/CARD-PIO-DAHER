@@ -2,9 +2,9 @@ import {nomesDeProducao} from './nomes-ingredientes.mjs';
 import {installSharing, readSharedCycle} from './compartilhar.mjs?v=variedade-1';
 import {cycleKey, readStoredCycle, revisedCycleKeys} from './armazenamento.mjs?v=variedade-1';
 import {installEditingLock} from './trava-edicao.mjs?v=desjejum-1';
-import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=rotacao-guarnicoes';
+import {decodeMeals, generate, reviseMeals, validate, replaceMeal, days, mealNames, mealFields} from './generator.mjs?v=segunda-semana-guarnicao';
 import {menuToOds} from './ods-daher.mjs?v=baroa-1';
-import {productionNote, productionPanels} from './producao-semanal.mjs?v=rotacao-guarnicoes';
+import {productionNote, productionPanels} from './producao-semanal.mjs?v=segunda-semana-guarnicao';
 import {auditMenu, analysisMarkup, catalogMarkup} from './analysis.mjs?v=rotacao-guarnicoes';
 
 const $ = selector => document.querySelector(selector);
